@@ -364,6 +364,18 @@ elseif(APPLE)
 		MACOSX_BUNDLE_INFO_PLIST ${CMAKE_SOURCE_DIR}/src/data/macos/Info.plist.in
 	)
 
+	# Sign the whole bundle so macOS can pin file access permissions to it. Without
+	# this only the executable is linker-signed and every launch re-asks for access.
+	# Set an identity from your keychain to keep permissions across rebuilds too.
+	set(BSPGUY_CODESIGN_IDENTITY "-" CACHE STRING "codesign identity for the app bundle (- means adhoc)")
+	add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
+		COMMAND codesign --force --timestamp=none
+			--sign "${BSPGUY_CODESIGN_IDENTITY}"
+			--identifier com.wootguy.bspguy
+			"$<TARGET_BUNDLE_DIR:${PROJECT_NAME}>"
+		COMMENT "Signing bspguy.app"
+	)
+
 	target_link_libraries(${PROJECT_NAME} glfw liblzma
 		"-framework OpenGL" "-framework Cocoa" "-framework IOKit" "-framework CoreFoundation")
 

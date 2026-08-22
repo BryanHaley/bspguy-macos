@@ -97,3 +97,9 @@ To build an x86 version for Windows XP, replace the `cmake ..` command with `cma
 This produces a universal `bspguy.app` that runs on both Apple Silicon and Intel Macs. To build for the host architecture only, add `-DCMAKE_OSX_ARCHITECTURES=arm64` (or `x86_64`).
 
 The CLI lives inside the bundle at `bspguy.app/Contents/MacOS/bspguy`.
+
+The build ad-hoc signs the app bundle, which is what lets macOS remember folder access permissions (Downloads, Documents, etc.) between launches. Changing the code changes the signature, so macOS asks again after a rebuild. To avoid that, sign with a self-signed certificate from your keychain instead, which stays stable across rebuilds:
+
+```
+cmake .. -DBSPGUY_CODESIGN_IDENTITY="Your Certificate Name"
+```
