@@ -1385,6 +1385,8 @@ void Renderer::saveSettings() {
 	g_settings.show_transform_axes = showDragAxes;
 	g_settings.verboseLogs = g_verbose;
 	g_settings.zfar = zFar;
+	g_settings.zFarMdl = zFarMdl;
+	g_settings.zFarSpr = zFarSpr;
 	g_settings.fov = fov;
 	g_settings.render_flags = g_settings.render_flags;
 	g_settings.undoLevels = undoLevels;
@@ -1409,6 +1411,7 @@ void Renderer::loadSettings() {
 	g_verbose = g_settings.verboseLogs;
 	zFar = g_settings.zfar;
 	zFarMdl = g_settings.zFarMdl;
+	zFarSpr = g_settings.zFarSpr;
 	fov = g_settings.fov;
 	g_settings.render_flags = g_settings.render_flags;
 	undoLevels = g_settings.undoLevels;
@@ -3263,7 +3266,7 @@ bool Renderer::drawModelsAndSprites() {
 				ent->drawCached = true;
 			}
 
-			if (isBoxInView(ent->drawMin, ent->drawMax, frustum, zFarMdl))
+			if (isBoxInView(ent->drawMin, ent->drawMax, frustum, sent.mdl->isSprite() ? zFarSpr : zFarMdl))
 				depthSortedMdlEnts.push_back(sent);
 		}
 	}

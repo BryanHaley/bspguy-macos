@@ -280,6 +280,9 @@ EntRenderOpts Entity::getRenderOpts() {
 	auto kv = keyvalues.find("rendermode");
 	cachedRenderOpts.rendermode = kv == keyvalues.end() ? 0 : atoi(kv->second.c_str());
 
+	kv = keyvalues.find("renderfx");
+	cachedRenderOpts.renderfx = kv == keyvalues.end() ? 0 : atoi(kv->second.c_str());
+
 	kv = keyvalues.find("renderamt");
 	cachedRenderOpts.renderamt = kv == keyvalues.end() ? 0 : atoi(kv->second.c_str());
 

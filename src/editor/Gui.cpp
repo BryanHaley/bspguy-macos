@@ -5910,6 +5910,7 @@ void Gui::drawSettings() {
 			ImGui::DragFloat("Field of View", &app->fov, 0.1f, 1.0f, 150.0f, "%.1f degrees");
 			ImGui::DragFloat("Back Clipping Plane", &app->zFar, 10.0f, -99999.f, 99999.f, "%.0f", ImGuiSliderFlags_Logarithmic);
 			ImGui::DragFloat("Model Render Distance", &app->zFarMdl, 10.0f, -99999.f, 99999.f, "%.0f", ImGuiSliderFlags_Logarithmic);
+			ImGui::DragFloat("Sprite Render Distance", &app->zFarSpr, 10.0f, -99999.f, 99999.f, "%.0f", ImGuiSliderFlags_Logarithmic);
 
 			ImGui::SliderFloat("Tool Brush Opacity", &g_settings.specialOpacity, 0.0f, 1.0f, "%.2f");
 			if (ImGui::IsItemHovered()) {

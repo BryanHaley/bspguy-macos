@@ -46,6 +46,7 @@ struct AppSettings {
 	float zfar;
 	float specialOpacity; // triggers, sky and other tool textures
 	float zFarMdl; // z distance for model rendering
+	float zFarSpr; // z distance for sprite rendering
 	float moveSpeed;
 	float rotSpeed;
 	int render_flags;

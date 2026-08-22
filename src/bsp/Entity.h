@@ -18,6 +18,7 @@ enum anglesKeyBehavior {
 
 struct EntRenderOpts {
 	uint8_t rendermode;
+	uint8_t renderfx;
 	uint8_t renderamt;
 	COLOR3 rendercolor;
 	float framerate;

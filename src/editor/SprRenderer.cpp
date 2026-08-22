@@ -212,6 +212,23 @@ float SprRenderer::getScaleToFitInsideCube(int size) {
 	return size / (float)max(maxWidth, maxHeight);
 }
 
+// Half-Life fades glow sprites with distance and grows them so they stay a fixed
+// size on screen. Returns brightness and adjusts scale, like the engine does.
+static float glowBlend(float dist, const EntRenderOpts& opts, float& scale) {
+	if (scale == 0.0f)
+		scale = 1.0f;
+
+	if (opts.renderfx == RENDER_FX_NO_DISSIPATION)
+		return 1.0f;
+
+	if (dist <= 0)
+		return 0.0f;
+
+	scale *= dist * (1.0f / 200.0f);
+
+	return clamp(19000.0f / (dist * dist), 0.05f, 1.0f);
+}
+
 bool SprRenderer::pick(vec3 start, vec3 rayDir, Entity* ent, float& bestDist) {
 	if (!valid || loadState != MODEL_LOAD_DONE) {
 		return false;
@@ -228,8 +245,7 @@ bool SprRenderer::pick(vec3 start, vec3 rayDir, Entity* ent, float& bestDist) {
 
 	float scale = renderOpts.scale;
 	if (renderOpts.rendermode == RENDER_MODE_GLOW && (g_settings.render_flags & RENDER_RENDER_MODES)) {
-		scale *= dist * 0.02f;
-		scale *= 1.0f / scale;
+		glowBlend(dist, renderOpts, scale);
 	}
 
 	vec3 mins, maxs;
@@ -318,10 +334,7 @@ void SprRenderer::draw(vec3 ori, vec3 angles, Entity* ent, EntRenderOpts opts, C
 			break;
 		case RENDER_MODE_GLOW:
 		{
-			const float GLARE_FALLOFF = 19000.0f;
-			float dist = (ori - g_app->cameraOrigin).length();
-			float brightness = clamp(GLARE_FALLOFF / (dist * dist), 0.05f, 1.0f);
-			scale *= dist * 0.02f;
+			float brightness = glowBlend((ori - g_app->cameraOrigin).length(), opts, scale);
 			color = COLOR4(tint.r, tint.g, tint.b, opts.renderamt * brightness);
 			glBlendFunc(GL_SRC_ALPHA, GL_ONE);
 			glDisable(GL_DEPTH_TEST);

@@ -192,6 +192,7 @@ private:
 	float zNear = 1.0f;
 	float zFar = 262144.0f;
 	float zFarMdl = 2048.0f;
+	float zFarSpr = 32768.0f;
 	float rotationSpeed = 5.0f;
 	mat4x4 model = mat4x4(), view = mat4x4(), projection = mat4x4(), modelView = mat4x4(), modelViewProjection = mat4x4();
 

@@ -13,6 +13,9 @@ enum render_modes {
 	RENDER_MODE_ADDITIVE,
 };
 
+// glow sprites with this renderfx keep full brightness and size at any distance
+#define RENDER_FX_NO_DISSIPATION 13
+
 enum MODEL_LOAD_STATE {
 	MODEL_LOAD_WAITING,
 	MODEL_LOAD_INITIAL,
