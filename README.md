@@ -15,7 +15,7 @@ See the [wiki](https://github.com/wootguy/bspguy/wiki) for merging and porting t
 - Clipnode rendering
 - And more!
 
-![image](https://github.com/user-attachments/assets/1db127c9-e52a-4ca6-a011-ccb2ed2a7407)
+<img width="1728" height="1117" alt="Screenshot 2026-08-22 at 12 06 16 PM" src="https://github.com/user-attachments/assets/c3ccc990-0c52-4d57-a5a5-28ffcffe315a" />
 
 ## System Requirements
 - OpenGL 2.1
