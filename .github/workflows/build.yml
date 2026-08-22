@@ -102,15 +102,13 @@ jobs:
 
         ### macOS
 
-        These binaries aren't signed, so macOS will refuse to open the app until you
-        remove the quarantine flag:
+        These binaries aren't signed, so macOS will refuse to open the app until you remove the quarantine flag:
 
         ```
         xattr -dr com.apple.quarantine bspguy.app
         ```
 
-        After that you can launch it normally. The command line interface lives inside
-        the bundle at `bspguy.app/Contents/MacOS/bspguy`.
+        After that you can launch it normally. The command line interface lives inside the bundle at `bspguy.app/Contents/MacOS/bspguy`.
         EOF
 
     - name: Create release
