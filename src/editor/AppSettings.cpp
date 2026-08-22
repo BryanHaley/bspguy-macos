@@ -40,6 +40,7 @@ void AppSettings::loadDefault()
 	mapsize_max = 32768;
 	mapsize_auto = true;
 	texture_filtering = false;
+	specialOpacity = 0.5f;
 	animate_models = true;
 	settings_tab = 0;
 	engine = ENGINE_SVEN_COOP;
@@ -102,6 +103,7 @@ void AppSettings::load() {
 			else if (key == "animate_models") { g_settings.animate_models = atoi(val.c_str()) != 0; }
 			else if (key == "fov") { g_settings.fov = atof(val.c_str()); }
 			else if (key == "zfar") { g_settings.zfar = atof(val.c_str()); }
+			else if (key == "special_opacity") { g_settings.specialOpacity = atof(val.c_str()); }
 			else if (key == "zfarmdl") { g_settings.zFarMdl = atof(val.c_str()); }
 			else if (key == "move_speed") { g_settings.moveSpeed = atof(val.c_str()); }
 			else if (key == "rot_speed") { g_settings.rotSpeed = atof(val.c_str()); }
@@ -208,6 +210,7 @@ void AppSettings::save() {
 	file << "unicode_font=" << g_settings.unicode_font << endl;
 	file << "first_load=" << g_settings.first_load << endl;
 	file << "texture_filtering=" << g_settings.texture_filtering << endl;
+	file << "special_opacity=" << g_settings.specialOpacity << endl;
 	file << "fov=" << g_settings.fov << endl;
 	file << "zfar=" << g_settings.zfar << endl;
 	file << "zfarmdl=" << g_settings.zFarMdl << endl;

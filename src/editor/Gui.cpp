@@ -5911,6 +5911,11 @@ void Gui::drawSettings() {
 			ImGui::DragFloat("Back Clipping Plane", &app->zFar, 10.0f, -99999.f, 99999.f, "%.0f", ImGuiSliderFlags_Logarithmic);
 			ImGui::DragFloat("Model Render Distance", &app->zFarMdl, 10.0f, -99999.f, 99999.f, "%.0f", ImGuiSliderFlags_Logarithmic);
 
+			ImGui::SliderFloat("Tool Brush Opacity", &g_settings.specialOpacity, 0.0f, 1.0f, "%.2f");
+			if (ImGui::IsItemHovered()) {
+				ImGui::SetTooltip("How solid triggers, clip brushes and other tool textures look.\n\n0 hides them completely.");
+			}
+
 			ImGui::Columns(2);
 			ImGui::Checkbox("Animate Models", &g_settings.animate_models);
 			if (ImGui::IsItemHovered()) {

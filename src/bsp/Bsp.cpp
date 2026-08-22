@@ -3549,7 +3549,7 @@ int Bsp::get_default_texture_idx() {
 		if (!tex) {
 			continue;
 		}
-		if (strcmp(tex->szName, "aaatrigger") == 0) {
+		if (strcasecmp(tex->szName, "aaatrigger") == 0) {
 			return i;
 		}
 	}

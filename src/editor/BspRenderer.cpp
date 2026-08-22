@@ -636,6 +636,21 @@ void BspRenderer::deleteFaceMaths() {
 	faceMaths = NULL;
 }
 
+// Tool brushes like triggers aren't always flagged TEX_SPECIAL by the compiler, and
+// map authors use any casing for the names.
+static bool isToolTexture(const char* name) {
+	static const char* toolTextures[] = {
+		"aaatrigger", "clip", "origin", "hint", "skip", "null", "trigger", "boundingbox",
+	};
+
+	for (int i = 0; i < sizeof(toolTextures) / sizeof(toolTextures[0]); i++) {
+		if (!strcasecmp(name, toolTextures[i]))
+			return true;
+	}
+
+	return false;
+}
+
 int BspRenderer::refreshModel(int modelIdx, bool refreshClipnodes) {
 	BSPMODEL& model = map->models[modelIdx];
 	RenderModel* renderModel = &renderModels[modelIdx];
@@ -692,7 +707,7 @@ int BspRenderer::refreshModel(int modelIdx, bool refreshClipnodes) {
 			lh = (float)lmap->h / (float)lightmapAtlasSz;
 		}
 
-		bool isSpecial = texinfo.nFlags & TEX_SPECIAL;
+		bool isSpecial = (texinfo.nFlags & TEX_SPECIAL) || (tex && isToolTexture(tex->szName));
 		bool hasLighting = face.nStyles[0] != 255 && face.nLightmapOffset >= 0 && !isSpecial;
 		for (int s = 0; s < MAXLIGHTMAPS; s++) {
 			lightmapAtlas[s] = lightmapsGenerated ? glLightmapTextures[lmap->atlasId[s]] : NULL;
@@ -702,7 +717,6 @@ int BspRenderer::refreshModel(int modelIdx, bool refreshClipnodes) {
 			lightmapAtlas[0] = whiteTex;
 		}
 
-		float opacity = isSpecial ? 0.5f : 1.0f;
 
 		for (int e = 0; e < face.nEdges; e++) {
 			int32_t edgeIdx = map->surfedges[face.iFirstEdge + e];
@@ -717,7 +731,7 @@ int BspRenderer::refreshModel(int modelIdx, bool refreshClipnodes) {
 			verts[e].r = 1.0f;
 			verts[e].g = 1.0f;
 			verts[e].b = 1.0f;
-			verts[e].a = isSpecial ? 0.5f : 1.0f;
+			verts[e].a = 1.0f;
 
 			// texture coords
 			float tw = 1.0f / (float)texWidth;
@@ -786,7 +800,7 @@ int BspRenderer::refreshModel(int modelIdx, bool refreshClipnodes) {
 		Texture* gltex = texturesLoaded && numLoadedTextures > 0 ? glTextures[min((uint)numLoadedTextures-1, texinfo.iMiptex)] : greyTex;
 
 		// add face to a render group (faces that share that same texture array, lightmaps, and opacity flag)
-		bool isTransparent = opacity < 1.0f;
+		bool isTransparent = isSpecial;
 		int groupIdx = -1;
 		for (int k = 0; k < renderGroups.size(); k++) {
 			bool textureMatch = !texturesLoaded || 
@@ -1857,13 +1871,7 @@ void BspRenderer::hideFaces(bool hideNotUnhide) {
 			continue;
 		}
 
-		float a = 0;
-		
-		if (!hideNotUnhide) {
-			BSPFACE& face = map->faces[faceIdx];
-			BSPTEXTUREINFO& texinfo = map->texinfos[face.iTextureInfo];
-			a = (texinfo.nFlags & TEX_SPECIAL) ? 128 : 255;
-		}
+		float a = hideNotUnhide ? 0.0f : 1.0f;
 
 		for (int k = 0; k < rface->vertCount; k++) {
 			rgroup->verts[rface->vertOffset + k].a = a;
@@ -2220,6 +2228,7 @@ void BspRenderer::drawModel(Entity* ent, int modelIdx, bool transparent, bool hi
 	EntRenderOpts opts = ent->getRenderOpts();
 	bool isTransparent = false;
 	bool useLightmaps = true;
+	vec4 colorMult = vec4(1.0f, 1.0f, 1.0f, 1.0f);
 
 	if (!(g_settings.render_flags & (RENDER_TEXTURES | RENDER_LIGHTMAPS))) {
 		return;
@@ -2230,42 +2239,42 @@ void BspRenderer::drawModel(Entity* ent, int modelIdx, bool transparent, bool hi
 		default:
 		case RENDER_MODE_NORMAL:
 			glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-			activeShader->setUniform("colorMult", vec4(1.0f, 1.0f, 1.0f, 1.0f));
+			colorMult = vec4(1.0f, 1.0f, 1.0f, 1.0f);
 			activeShader->setUniform("alphaTest", 0);
 			isTransparent = false;
 			useLightmaps = true;
 			break;
 		case RENDER_MODE_SOLID:
 			glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-			activeShader->setUniform("colorMult", vec4(1.0f, 1.0f, 1.0f, 1.0f));
+			colorMult = vec4(1.0f, 1.0f, 1.0f, 1.0f);
 			activeShader->setUniform("alphaTest", 1);
 			isTransparent = true;
 			useLightmaps = true;
 			break;
 		case RENDER_MODE_COLOR:
 			glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-			activeShader->setUniform("colorMult", vec4(opts.rendercolor.toVec(), opts.renderamt / 255.0f));
+			colorMult = vec4(opts.rendercolor.toVec(), opts.renderamt / 255.0f);
 			activeShader->setUniform("alphaTest", 0);
 			isTransparent = opts.renderamt < 255;
 			useLightmaps = false;
 			break;
 		case RENDER_MODE_TEXTURE:
 			glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-			activeShader->setUniform("colorMult", vec4(1, 1, 1, opts.renderamt / 255.0f));
+			colorMult = vec4(1, 1, 1, opts.renderamt / 255.0f);
 			activeShader->setUniform("alphaTest", 0);
 			isTransparent = opts.renderamt < 255;
 			useLightmaps = true;
 			break;
 		case RENDER_MODE_GLOW:
 			glBlendFunc(GL_SRC_ALPHA, GL_ONE);
-			activeShader->setUniform("colorMult", vec4(1, 1, 1, opts.renderamt / 255.0f));
+			colorMult = vec4(1, 1, 1, opts.renderamt / 255.0f);
 			activeShader->setUniform("alphaTest", 0);
 			isTransparent = opts.renderamt < 255;
 			useLightmaps = false;
 			break;
 		case RENDER_MODE_ADDITIVE:
 			glBlendFunc(GL_SRC_ALPHA, GL_ONE);
-			activeShader->setUniform("colorMult", vec4(1, 1, 1, opts.renderamt / 255.0f));
+			colorMult = vec4(1, 1, 1, opts.renderamt / 255.0f);
 			activeShader->setUniform("alphaTest", 0);
 			isTransparent = opts.renderamt < 255;
 			useLightmaps = false;
@@ -2274,7 +2283,7 @@ void BspRenderer::drawModel(Entity* ent, int modelIdx, bool transparent, bool hi
 	}
 	else {
 		glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-		activeShader->setUniform("colorMult", vec4(1.0f, 1.0f, 1.0f, 1.0f));
+		colorMult = vec4(1.0f, 1.0f, 1.0f, 1.0f);
 		activeShader->setUniform("alphaTest", 0);
 		isTransparent = false;
 		useLightmaps = true;
@@ -2294,6 +2303,12 @@ void BspRenderer::drawModel(Entity* ent, int modelIdx, bool transparent, bool hi
 		}
 		else if (modelIdx != 0 && !(g_settings.render_flags & RENDER_ENTS))
 			continue;
+
+		// tool brushes are dimmed so you can see through them
+		vec4 groupColor = colorMult;
+		if (rgroup.transparent)
+			groupColor.w *= g_settings.specialOpacity;
+		activeShader->setUniform("colorMult", groupColor);
 
 		// bind the texture
 		glActiveTexture(GL_TEXTURE0);
