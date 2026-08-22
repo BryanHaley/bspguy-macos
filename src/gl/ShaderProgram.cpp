@@ -1,4 +1,4 @@
-#include <GL/glew.h>
+#include "gl_compat.h"
 #include "ShaderProgram.h"
 #include "util.h"
 #include <string.h>

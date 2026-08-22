@@ -1994,10 +1994,10 @@ void BspMerger::create_merge_headnodes(Bsp& mapA, Bsp& mapB, BSPPLANE separation
 	// write new head node (visible BSP)
 	{
 		BSPNODE headNode = {
-			separationPlaneIdx,			// plane idx
-			{mapA.nodeCount + 1, 1},		// child nodes
-			{ min(amin.x, bmin.x), min(amin.y, bmin.y), min(amin.z, bmin.z) },	// mins
-			{ max(amax.x, bmax.x), max(amax.y, bmax.y), max(amax.z, bmax.z) },	// maxs
+			(uint32_t)separationPlaneIdx,			// plane idx
+			{(int16_t)(mapA.nodeCount + 1), 1},		// child nodes
+			{ (int16_t)min(amin.x, bmin.x), (int16_t)min(amin.y, bmin.y), (int16_t)min(amin.z, bmin.z) },	// mins
+			{ (int16_t)max(amax.x, bmax.x), (int16_t)max(amax.y, bmax.y), (int16_t)max(amax.z, bmax.z) },	// maxs
 			0, // first face
 			0  // n faces (none since this plane is in the void)
 		};

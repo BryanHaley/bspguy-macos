@@ -1,4 +1,4 @@
-#include <GL/glew.h>
+#include "gl_compat.h"
 #include <GLFW/glfw3.h>
 #include "primitives.h"
 #include "BspRenderer.h"
@@ -126,6 +126,10 @@ public:
 
 	int windowWidth;
 	int windowHeight;
+
+	// files dropped on the window this frame. The gui gets first claim on them,
+	// then whatever is left is opened as a map.
+	vector<string> droppedPaths;
 
 	Renderer();
 	~Renderer();

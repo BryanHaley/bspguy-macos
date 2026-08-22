@@ -48,3 +48,24 @@ jobs:
       with:
         name: bspguy-linux
         path: build/bspguy
+
+  build-macos:
+    runs-on: macos-14
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+      with:
+        submodules: 'true'
+
+    - name: Build release
+      run: |
+        mkdir build; cd build
+        cmake .. -DCMAKE_BUILD_TYPE=RELEASE
+        make -j3
+
+    - name: Upload artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: bspguy-macos
+        path: build/bspguy.app

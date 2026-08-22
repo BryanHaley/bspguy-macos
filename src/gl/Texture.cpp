@@ -1,4 +1,4 @@
-#include <GL/glew.h>
+#include "gl_compat.h"
 #include "colors.h"
 #include "Texture.h"
 #include "globals.h"

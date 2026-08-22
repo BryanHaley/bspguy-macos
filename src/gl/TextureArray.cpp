@@ -1,4 +1,4 @@
-#include <GL/glew.h>
+#include "gl_compat.h"
 #include <GLFW/glfw3.h>
 #include "TextureArray.h"
 #include "util.h"

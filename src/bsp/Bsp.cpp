@@ -8666,10 +8666,10 @@ int Bsp::merge_models(Entity* enta, Entity* entb) {
 	// write new head node (visible BSP)
 	{
 		BSPNODE headNode = {
-			separationPlaneIdx,			// plane idx
-			{modelB.iHeadnodes[0], modelA.iHeadnodes[0]},		// child nodes
-			{ mergedModel.nMins.x, mergedModel.nMins.y, mergedModel.nMins.z },	// mins
-			{ mergedModel.nMaxs.x, mergedModel.nMaxs.y, mergedModel.nMaxs.z },	// maxs
+			(uint32_t)separationPlaneIdx,			// plane idx
+			{(int16_t)modelB.iHeadnodes[0], (int16_t)modelA.iHeadnodes[0]},		// child nodes
+			{ (int16_t)mergedModel.nMins.x, (int16_t)mergedModel.nMins.y, (int16_t)mergedModel.nMins.z },	// mins
+			{ (int16_t)mergedModel.nMaxs.x, (int16_t)mergedModel.nMaxs.y, (int16_t)mergedModel.nMaxs.z },	// maxs
 			0, // first face
 			0  // n faces (none since this plane is in the void)
 		};

@@ -19,7 +19,7 @@ See the [wiki](https://github.com/wootguy/bspguy/wiki) for merging and porting t
 
 ## System Requirements
 - OpenGL 2.1
-- Windows XP or later / Any flavor of Linux (AFAIK)
+- Windows XP or later / Any flavor of Linux (AFAIK) / macOS 10.15 or later
 - 256MB of VRAM
 
 If the program fails to start on Windows, launch it from the Command Prompt so you can see what failed. If the program crashes when loading a map, or textures/objects are black or completely missing, switch to the legacy renderer (`Settings` -> `Editor Setup` -> `Rendering` -> `OpenGL (Legacy)`).
@@ -33,7 +33,7 @@ If the program fails to start on Windows, launch it from the Command Prompt so y
 1. Click the `FGDs` tab and add your mod FGD file(s). Paths can be absolute or relative to your Asset Paths.
 1. Click `Apply Changes`. This should fix missing textures, replace pink cubes, and enable the `Attributes` tab in the `Keyvalue editor`
 
-bspguy saves configuration files to `%APPDATA%/bspguy` on Windows, and to `~/.config/bspguy` on Linux.
+bspguy saves configuration files to `%APPDATA%/bspguy` on Windows, to `~/.config/bspguy` on Linux, and to `~/Library/Application Support/bspguy` on macOS.
 
 ## Command Line
 Some editor functions are also available via the CLI. I recommend using the CLI for map merging because it can process 3+ maps at once.
@@ -80,3 +80,20 @@ To build an x86 version for Windows XP, replace the `cmake ..` command with `cma
     make
     ```
     (a terminal can _usually_ be opened by pressing F4 with the file manager window in focus)
+
+### macOS users:
+1. Install Xcode (or the Command Line Tools) and CMake.
+    * `xcode-select --install`
+    * CMake is available from [cmake.org](https://cmake.org/download/) or `brew install cmake`
+1. Open a terminal somewhere and run these commands:
+    ```
+    git clone --recurse-submodules --shallow-submodules https://github.com/wootguy/bspguy
+    cd bspguy
+    mkdir build && cd build
+    cmake .. -DCMAKE_BUILD_TYPE=Release
+    make
+    ```
+
+This produces a universal `bspguy.app` that runs on both Apple Silicon and Intel Macs. To build for the host architecture only, add `-DCMAKE_OSX_ARCHITECTURES=arm64` (or `x86_64`).
+
+The CLI lives inside the bundle at `bspguy.app/Contents/MacOS/bspguy`.

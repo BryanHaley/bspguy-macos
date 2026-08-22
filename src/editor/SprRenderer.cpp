@@ -1,6 +1,6 @@
 #include "SprRenderer.h"
 #include "Wad.h"
-#include <GL/glew.h>
+#include "gl_compat.h"
 #include <GLFW/glfw3.h>
 #include "primitives.h"
 #include "ShaderProgram.h"

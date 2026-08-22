@@ -11,3 +11,8 @@ msvc
 /imgui_181
 /msvc_x86
 /fonts
+/build
+
+# macOS
+.DS_Store
+._*

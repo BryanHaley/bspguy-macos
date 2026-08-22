@@ -1,11 +1,20 @@
 cmake_minimum_required(VERSION 3.6)
 
+# glfw and xz declare minimums that cmake 4 rejects
+set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
+
 set(GLFW_BUILD_DOCS OFF CACHE BOOL "" FORCE)
 set(GLFW_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(GLFW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(USE_MSVC_RUNTIME_LIBRARY_DLL OFF CACHE BOOL "" FORCE)
 
-project(bspguy)
+if (APPLE)
+	# must be set before project() or the compiler checks use the wrong target
+	set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "macOS build architectures")
+	set(CMAKE_OSX_DEPLOYMENT_TARGET "10.15" CACHE STRING "oldest supported macOS") # 10.15 for std::filesystem
+endif()
+
+project(bspguy VERSION 6.0.0)
 
 if (MSVC)
 	# static runtime for all projects
@@ -18,7 +27,7 @@ set(XZ_TOOL_XZ OFF)
 set(XZ_TOOL_XZDEC OFF)
 set(XZ_TOOL_LZMADEC OFF)
 set(XZ_TOOL_LZMAINFO OFF)
-if (UNIX)
+if (UNIX AND NOT APPLE)
 	set(XZ_SMALL ON) # fixes build error for 32bit
 endif()
 add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/xz)
@@ -326,6 +335,32 @@ if(MSVC)
 													imgui/backends/imgui_impl_opengl2.cpp
 													src/util/lodepng.cpp)
 
+elseif(APPLE)
+	add_subdirectory(glfw)
+
+	set(ICNS_FILE ${CMAKE_CURRENT_BINARY_DIR}/bspguy.icns)
+	add_custom_command(
+		OUTPUT ${ICNS_FILE}
+		COMMAND ${CMAKE_COMMAND} -P "${CMAKE_SOURCE_DIR}/make_icns.cmake"
+			"${CMAKE_SOURCE_DIR}/src/data/icons/app.png" "${ICNS_FILE}"
+		DEPENDS ${CMAKE_SOURCE_DIR}/src/data/icons/app.png ${CMAKE_SOURCE_DIR}/make_icns.cmake
+		COMMENT "Generating bspguy.icns"
+	)
+	set_source_files_properties(${ICNS_FILE} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+
+	add_executable(${PROJECT_NAME} MACOSX_BUNDLE ${SOURCE_FILES} ${ICNS_FILE})
+	add_dependencies(${PROJECT_NAME} my_custom_target_that_always_runs)
+
+	set_target_properties(${PROJECT_NAME} PROPERTIES
+		MACOSX_BUNDLE_INFO_PLIST ${CMAKE_SOURCE_DIR}/src/data/macos/Info.plist.in
+	)
+
+	target_link_libraries(${PROJECT_NAME} glfw liblzma
+		"-framework OpenGL" "-framework Cocoa" "-framework IOKit" "-framework CoreFoundation")
+
+	set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Werror=return-type -fno-omit-frame-pointer -std=c++11")
+	set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} -DDEBUG_MODE -g -O0")
+	set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -O2")
 else()
 	add_executable(${PROJECT_NAME} ${SOURCE_FILES})
 	target_link_libraries(${PROJECT_NAME} glfw liblzma GL GLU X11 Xxf86vm Xrandr pthread Xi GLEW stdc++fs ${CMAKE_DL_LIBS})

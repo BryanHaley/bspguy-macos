@@ -1,4 +1,4 @@
-#include <GL/glew.h>
+#include "gl_compat.h"
 #include "imgui.h"
 #include "imgui_impl_glfw.h"
 #include "imgui_impl_opengl2.h"

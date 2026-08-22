@@ -30,10 +30,14 @@
 #include <filesystem>
 namespace fs = std::filesystem;
 #define USE_FILESYSTEM
-#else 
+#elif !defined(__APPLE__)
 #include <experimental/filesystem>
 namespace fs = std::experimental::filesystem;
 #define USE_FILESYSTEM
+#else
+// libc++ dropped <experimental/filesystem>, and <filesystem> needs c++17, whose
+// std::byte is ambiguous with the byte typedef in types.h. POSIX calls are used instead.
+#include <ftw.h>
 #endif
 
 
@@ -778,7 +782,7 @@ bool dirExists(const string& dirName_in)
 	return false;    // this is not a directory!
 #else 
 	struct stat sb;
-	return stat(dirName.c_str(), &sb) == 0 && S_ISDIR(sb.st_mode);
+	return stat(dirName_in.c_str(), &sb) == 0 && S_ISDIR(sb.st_mode);
 #endif
 #endif
 }
@@ -875,11 +879,19 @@ bool createDir(const string& dirName)
 #endif
 }
 
+#ifndef USE_FILESYSTEM
+static int remove_entry(const char* path, const struct stat* sb, int type, struct FTW* ftw) {
+	return remove(path);
+}
+#endif
+
 void removeDir(const string& dirName)
 {
 #ifdef USE_FILESYSTEM
 	std::error_code e;
 	fs::remove_all(dirName, e);
+#else
+	nftw(dirName.c_str(), remove_entry, 8, FTW_DEPTH | FTW_PHYS);
 #endif
 }
 
@@ -933,7 +945,11 @@ void print_color(int colors)
 
 string getConfigDir()
 {
+#ifdef __APPLE__
+	return string("") + getenv("HOME") + "/Library/Application Support/bspguy/";
+#else
 	return string("") + getenv("HOME") + "/.config/bspguy/";
+#endif
 }
 #endif
 

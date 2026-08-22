@@ -123,7 +123,10 @@ void window_iconify_callback(GLFWwindow* window, int iconified)
 }
 
 void file_drop_callback(GLFWwindow* window, int count, const char** paths) {
-	g_app->openMap(paths[0]);
+	g_app->droppedPaths.clear();
+	for (int i = 0; i < count; i++) {
+		g_app->droppedPaths.push_back(paths[i]);
+	}
 }
 
 GLFWmonitor* GetMonitorForWindow(GLFWwindow* window) {
@@ -726,6 +729,13 @@ void Renderer::renderLoop() {
 
 		if (!g_app->hideGui)
 			gui->draw();
+
+		if (droppedPaths.size()) {
+			// no gui field claimed the drop, so it must be a map
+			string path = droppedPaths[0];
+			droppedPaths.clear();
+			openMap(path.c_str());
+		}
 
 		if (!isLoading && openMapAfterLoad.size()) {
 			openMap(openMapAfterLoad.c_str());
@@ -2655,6 +2665,14 @@ vec3 Renderer::getMoveDir()
 void Renderer::getPickRay(vec3& start, vec3& pickDir) {
 	double xpos, ypos;
 	glfwGetCursorPos(window, &xpos, &ypos);
+
+	// cursor is in screen coords, but windowWidth/Height are framebuffer pixels (retina)
+	int screenWidth, screenHeight;
+	glfwGetWindowSize(window, &screenWidth, &screenHeight);
+	if (screenWidth > 0 && screenHeight > 0) {
+		xpos *= windowWidth / (double)screenWidth;
+		ypos *= windowHeight / (double)screenHeight;
+	}
 
 	// invert ypos
 	ypos = windowHeight - ypos;

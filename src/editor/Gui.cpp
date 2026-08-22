@@ -5600,6 +5600,26 @@ void Gui::drawLog() {
 
 }
 
+// Claims a dropped path for the text field that was just drawn. Directory fields
+// fall back to the containing folder when a file is dropped on them.
+static bool acceptDroppedPath(Renderer* app, string& out, bool wantDir) {
+	if (app->droppedPaths.empty() || !ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem))
+		return false;
+
+	string path = app->droppedPaths[0];
+	app->droppedPaths.clear();
+
+	if (wantDir && !dirExists(path)) {
+		size_t slash = path.find_last_of("/\\");
+		if (slash == string::npos)
+			return false;
+		path = path.substr(0, slash);
+	}
+
+	out = path;
+	return true;
+}
+
 void Gui::drawSettings() {
 
 	ImGui::SetNextWindowPos(ImVec2(5, 50), ImGuiCond_FirstUseEver);
@@ -5748,6 +5768,12 @@ void Gui::drawSettings() {
 			if (ImGui::InputText("##GameDir", gamedir, 256, ImGuiInputTextFlags_ElideLeft)) {
 				g_settings.gamedir = string(gamedir);
 			}
+			string droppedGameDir;
+			if (acceptDroppedPath(app, droppedGameDir, true)) {
+				strncpy(gamedir, droppedGameDir.c_str(), 255);
+				gamedir[255] = 0;
+				g_settings.gamedir = string(gamedir);
+			}
 
 			ImGui::SameLine();
 			ImGui::Text("Game Directory");
@@ -5763,6 +5789,10 @@ void Gui::drawSettings() {
 				ImGui::SetNextItemWidth(pathWidth);
 				tmpResPaths[i].resize(256);
 				ImGui::InputText(("##res" + to_string(i)).c_str(), &tmpResPaths[i][0], 256, ImGuiInputTextFlags_ElideLeft);
+				string droppedResPath;
+				if (acceptDroppedPath(app, droppedResPath, true)) {
+					tmpResPaths[i] = droppedResPath;
+				}
 				ImGui::SameLine();
 				if (ImGui::IsItemHovered()) {
 					vector<string> paths = getAssetPaths(tmpResPaths[i]);
@@ -5809,6 +5839,10 @@ void Gui::drawSettings() {
 				}
 
 				ImGui::InputText(("##fgd" + to_string(i)).c_str(), &tmpFgdPaths[i][0], 256, ImGuiInputTextFlags_ElideLeft);
+				string droppedFgdPath;
+				if (acceptDroppedPath(app, droppedFgdPath, false)) {
+					tmpFgdPaths[i] = droppedFgdPath;
+				}
 
 				if (ImGui::IsItemHovered() && !isFound) {
 					if (isAbsolutePath(tmpFgdPaths[i])) {
@@ -8381,7 +8415,7 @@ void Gui::createSeriesWad() {
 		vector<WADTEX> embedded = temp->get_embedded_textures();
 
 		if (embedded.empty()) {
-			logf("No embedded textures found in %s\n", temp->name);
+			logf("No embedded textures found in %s\n", temp->name.c_str());
 			delete temp;
 			continue;
 		}
@@ -8404,14 +8438,14 @@ void Gui::createSeriesWad() {
 				// names match, but do the contents?
 				if (wadtex.nHeight != bsptex.nHeight || wadtex.nWidth != bsptex.nWidth) {
 					logf("Texture %s in %s has different dimensions than in the WAD\n",
-						bsptex.szName, temp->name);
+						bsptex.szName, temp->name.c_str());
 					isConflicted = true;
 					break;
 				}
 
 				if (memcmp(wadtex.data, bsptex.data, bsptex.getDataSize())) {
 					logf("Texture %s in %s has different data than in the WAD\n",
-						bsptex.szName, temp->name);
+						bsptex.szName, temp->name.c_str());
 					isConflicted = true;
 					break;
 				}
@@ -8452,7 +8486,7 @@ void Gui::createSeriesWad() {
 				}
 			}
 			if (!didUpdate) {
-				logf("ERROR: %s does not have a worldspawn entity to update.\n", temp->name);
+				logf("ERROR: %s does not have a worldspawn entity to update.\n", temp->name.c_str());
 			}
 			temp->update_ent_lump();
 		}
