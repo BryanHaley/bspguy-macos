@@ -5931,6 +5931,16 @@ void Gui::drawSettings() {
 
 			ImGui::NextColumn();
 
+			ImGui::Checkbox("Ignore Sprite Falloff", &g_settings.ignoreSpriteFalloff);
+			if (ImGui::IsItemHovered()) {
+				ImGui::SetTooltip("Draw glow sprites at full brightness and a fixed world size, and hide them\n"
+					"behind solid geometry.\n\n"
+					"The game fades and rescales them with distance, so this is an editing aid rather\n"
+					"than an accurate preview.");
+			}
+
+			ImGui::NextColumn();
+
 			/*
 						ImGui::Checkbox("Texture Filtering", &g_settings.texture_filtering);
 						if (ImGui::IsItemHovered()) {

@@ -224,6 +224,10 @@ static float glowBlend(float dist, const EntRenderOpts& opts, float& scale) {
 	if (dist <= 0)
 		return 0.0f;
 
+	if (g_settings.ignoreSpriteFalloff)
+		return 1.0f; // fixed world size, so it sits in the scene like a real object
+
+	// grow it so it stays a fixed size on screen, the way the engine draws glows
 	scale *= dist * (1.0f / 200.0f);
 
 	return clamp(19000.0f / (dist * dist), 0.05f, 1.0f);
@@ -337,7 +341,14 @@ void SprRenderer::draw(vec3 ori, vec3 angles, Entity* ent, EntRenderOpts opts, C
 			float brightness = glowBlend((ori - g_app->cameraOrigin).length(), opts, scale);
 			color = COLOR4(tint.r, tint.g, tint.b, opts.renderamt * brightness);
 			glBlendFunc(GL_SRC_ALPHA, GL_ONE);
-			glDisable(GL_DEPTH_TEST);
+			if (g_settings.ignoreSpriteFalloff) {
+				// let solid geometry hide it, but don't write depth over other sprites.
+				// backfaces aren't drawn, so this still shows through from the void.
+				glDepthMask(GL_FALSE);
+			}
+			else {
+				glDisable(GL_DEPTH_TEST);
+			}
 			break;
 		}
 		case RENDER_MODE_ADDITIVE:
@@ -424,6 +435,7 @@ void SprRenderer::draw(vec3 ori, vec3 angles, Entity* ent, EntRenderOpts opts, C
 
 	if (opts.rendermode == RENDER_MODE_GLOW && (g_settings.render_flags & RENDER_RENDER_MODES)) {
 		glEnable(GL_DEPTH_TEST);
+		glDepthMask(GL_TRUE);
 		scale = 1.0f / scale; // the growing sprite borders are distracting
 		g_app->sprShader->modelMat->scale(scale, scale, scale);
 	}
