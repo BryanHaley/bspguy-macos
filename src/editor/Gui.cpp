@@ -21,6 +21,7 @@
 #include "BaseRenderer.h"
 #include <unordered_set>
 #include "bmp.h"
+#include "shortcuts.h"
 
 // embedded binary data
 #include "fonts/notosans.h"
@@ -324,53 +325,52 @@ void Gui::pasteLightmap() {
 }
 
 void Gui::draw3dContextMenus() {
-	ImGuiContext& g = *GImGui;
 	ImGuiIO& io = ImGui::GetIO();
 	
 	if (app->originHovered) {
 		if (ImGui::BeginPopup("ent_context") || ImGui::BeginPopup("empty_context")) {
-			if (ImGui::MenuItem("Center", "")) {
+			if (menuItem("Center", "")) {
 				app->transformedOrigin = app->getEntOrigin(app->pickInfo.getMap(), app->pickInfo.getEnt());
 				app->applyTransform();
 				app->pickCount++; // force gui refresh
 			}
 
-			if (app->pickInfo.getMap() && app->pickInfo.getEnt() && ImGui::BeginMenu("Align")) {
+			if (app->pickInfo.getMap() && app->pickInfo.getEnt() && menuBegin("Align")) {
 				BSPMODEL& model = *app->pickInfo.getModel();
 
-				if (ImGui::MenuItem("Top")) {
+				if (menuItem("Top")) {
 					app->transformedOrigin.z = app->oldOrigin.z + model.nMaxs.z;
 					app->applyTransform();
 					app->pickCount++;
 				}
-				if (ImGui::MenuItem("Bottom")) {
+				if (menuItem("Bottom")) {
 					app->transformedOrigin.z = app->oldOrigin.z + model.nMins.z;
 					app->applyTransform();
 					app->pickCount++;
 				}
 				ImGui::Separator();
-				if (ImGui::MenuItem("Left")) {
+				if (menuItem("Left")) {
 					app->transformedOrigin.x = app->oldOrigin.x + model.nMins.x;
 					app->applyTransform();
 					app->pickCount++;
 				}
-				if (ImGui::MenuItem("Right")) {
+				if (menuItem("Right")) {
 					app->transformedOrigin.x = app->oldOrigin.x + model.nMaxs.x;
 					app->applyTransform();
 					app->pickCount++;
 				}
 				ImGui::Separator();
-				if (ImGui::MenuItem("Back")) {
+				if (menuItem("Back")) {
 					app->transformedOrigin.y = app->oldOrigin.y + model.nMins.y;
 					app->applyTransform();
 					app->pickCount++;
 				}
-				if (ImGui::MenuItem("Front")) {
+				if (menuItem("Front")) {
 					app->transformedOrigin.y = app->oldOrigin.y + model.nMaxs.y;
 					app->applyTransform();
 					app->pickCount++;
 				}
-				ImGui::EndMenu();
+				menuEnd();
 			}
 			ImGui::EndPopup();
 		}
@@ -395,16 +395,16 @@ void Gui::draw3dContextMenus() {
 				canPaste = app->canPasteEnts();
 			emptyWasOpen = true;
 
-			if (ImGui::MenuItem("Paste", "Ctrl+V", false, canPaste && !app->isLoading)) {
+			if (menuItem("Paste", "Ctrl+V", false, canPaste && !app->isLoading)) {
 				app->pasteEnts(false);
 			}
-			if (ImGui::MenuItem("Paste at original origin", 0, false, canPaste && !app->isLoading)) {
+			if (menuItem("Paste at original origin", 0, false, canPaste && !app->isLoading)) {
 				app->pasteEnts(true);
 			}
-			if (ImGui::MenuItem("Unhide All", 0, false, app->anyHiddenEnts)) {
+			if (menuItem("Unhide All", 0, false, app->anyHiddenEnts)) {
 				app->unhideEnts();
 			}
-			tooltip(g, "Unhides entities you previously marked as hidden.");
+			menuTooltip("Unhides entities you previously marked as hidden.");
 
 			ImGui::EndPopup();
 		}
@@ -418,7 +418,7 @@ void Gui::draw3dContextMenus() {
 		if (ImGui::BeginPopup("face_context"))
 		{
 			if (app->pickInfo.faces.empty()) {
-				if (ImGui::MenuItem("Select all", 0, false)) {
+				if (menuItem("Select all", 0, false)) {
 
 					for (int i = 0; i < map->faceCount; i++) {
 						app->pickInfo.selectFace(i);
@@ -426,9 +426,9 @@ void Gui::draw3dContextMenus() {
 					g_app->mapRenderer->highlightPickedFaces(true);
 					g_app->updateTextureAxes();
 				}
-				tooltip(g, "Select every face in the map.");
+				menuTooltip("Select every face in the map.");
 
-				if (ImGui::MenuItem("Select visible", 0, false)) {
+				if (menuItem("Select visible", 0, false)) {
 					unordered_set<int> visibleModels;
 
 					if (g_settings.render_flags & RENDER_ENTS) {
@@ -461,27 +461,27 @@ void Gui::draw3dContextMenus() {
 					g_app->mapRenderer->highlightPickedFaces(true);
 					g_app->updateTextureAxes();
 				}
-				tooltip(g, "Select every visible face in the map (excludes hidden models).");
+				menuTooltip("Select every visible face in the map (excludes hidden models).");
 
 				ImGui::Separator();
 
-				if (ImGui::MenuItem("Unhide All", 0, false, app->hiddenFaces.size())) {
+				if (menuItem("Unhide All", 0, false, app->hiddenFaces.size())) {
 					app->unhideFaces();
 				}
-				tooltip(g, "Unhides faces you previously marked as hidden.");
+				menuTooltip("Unhides faces you previously marked as hidden.");
 			}
 			else {
-				if (ImGui::MenuItem("Copy texture", "Ctrl+C", false, app->pickInfo.faces.size() == 1)) {
+				if (menuItem("Copy texture", "Ctrl+C", false, app->pickInfo.faces.size() == 1)) {
 					copyTexture();
 				}
-				if (ImGui::MenuItem("Paste texture", "Ctrl+V", false, copiedMiptex >= 0 && copiedMiptex < map->textureCount)) {
+				if (menuItem("Paste texture", "Ctrl+V", false, copiedMiptex >= 0 && copiedMiptex < map->textureCount)) {
 					pasteTexture();
 				}
 
 				ImGui::Separator();
 
-				if (ImGui::BeginMenu("Select", !app->isLoading)) {
-					if (ImGui::MenuItem("Connected", "", false)) {
+				if (menuBegin("Select", !app->isLoading)) {
+					if (menuItem("Connected", "", false)) {
 						Bsp* map = app->pickInfo.getMap();
 
 						int oldSelectSz = app->pickInfo.faces.size();
@@ -499,9 +499,9 @@ void Gui::draw3dContextMenus() {
 						logf("Selected %d faces\n", app->pickInfo.faces.size() - oldSelectSz);
 						g_app->pickCount++;
 					}
-					tooltip(g, "Recursively select faces connected by vertices.");
+					menuTooltip("Recursively select faces connected by vertices.");
 
-					if (ImGui::MenuItem("Connected texture", "", false)) {
+					if (menuItem("Connected texture", "", false)) {
 						Bsp* map = app->pickInfo.getMap();
 
 						int oldSelectSz = app->pickInfo.faces.size();
@@ -519,9 +519,9 @@ void Gui::draw3dContextMenus() {
 						logf("Selected %d faces\n", app->pickInfo.faces.size() - oldSelectSz);
 						g_app->pickCount++;
 					}
-					tooltip(g, "Recursively select faces connected by vertices which share the selected textures.");
+					menuTooltip("Recursively select faces connected by vertices which share the selected textures.");
 
-					if (ImGui::MenuItem("Connected planar texture", "", false)) {
+					if (menuItem("Connected planar texture", "", false)) {
 						Bsp* map = app->pickInfo.getMap();
 
 						int oldSelectSz = app->pickInfo.faces.size();
@@ -539,24 +539,24 @@ void Gui::draw3dContextMenus() {
 						logf("Selected %d faces\n", app->pickInfo.faces.size() - oldSelectSz);
 						g_app->pickCount++;
 					}
-					tooltip(g, "Selects faces connected to this one which lie on the same plane and use the same texture");
+					menuTooltip("Selects faces connected to this one which lie on the same plane and use the same texture");
 
 					ImGui::Separator();
 
-					if (ImGui::MenuItem("Leaves", "", false, app->pickInfo.faces.size())) {
+					if (menuItem("Leaves", "", false, app->pickInfo.faces.size())) {
 						switchToLeafSelectMode(true, false);
 					}
-					tooltip(g, "Select all leaves which mark the selected faces.");
+					menuTooltip("Select all leaves which mark the selected faces.");
 
-					if (ImGui::MenuItem("Leaves (strict)", "", false, app->pickInfo.faces.size())) {
+					if (menuItem("Leaves (strict)", "", false, app->pickInfo.faces.size())) {
 						switchToLeafSelectMode(true, true);
 					}
-					tooltip(g, "Select leaves which mark only the selected faces, and nothing "
+					menuTooltip("Select leaves which mark only the selected faces, and nothing "
 						"more. Some faces may be deselected to accomplish this.");
 
 					ImGui::Separator();
 
-					if (ImGui::MenuItem("Texture", "", false, app->pickInfo.faces.size() == 1)) {
+					if (menuItem("Texture", "", false, app->pickInfo.faces.size() == 1)) {
 						Bsp* map = app->pickInfo.getMap();
 						BSPTEXTUREINFO& texinfo = map->texinfos[app->pickInfo.getFace()->iTextureInfo];
 						uint32_t selectedMiptex = texinfo.iMiptex;
@@ -576,9 +576,9 @@ void Gui::draw3dContextMenus() {
 						logf("Selected %d faces\n", app->pickInfo.faces.size());
 						g_app->pickCount++;
 					}
-					tooltip(g, "Select every face in the map which has this texture.");
+					menuTooltip("Select every face in the map which has this texture.");
 
-					if (ImGui::MenuItem("Texture (bad extents)", "", false, app->pickInfo.faces.size() == 1)) {
+					if (menuItem("Texture (bad extents)", "", false, app->pickInfo.faces.size() == 1)) {
 						Bsp* map = app->pickInfo.getMap();
 						BSPTEXTUREINFO& texinfo = map->texinfos[app->pickInfo.getFace()->iTextureInfo];
 						uint32_t selectedMiptex = texinfo.iMiptex;
@@ -604,9 +604,9 @@ void Gui::draw3dContextMenus() {
 						logf("Selected %d faces\n", app->pickInfo.faces.size());
 						g_app->pickCount++;
 					}
-					tooltip(g, "Select faces with bad surface extents that use this texture.");
+					menuTooltip("Select faces with bad surface extents that use this texture.");
 
-					ImGui::EndMenu();
+					menuEnd();
 				}
 
 				Bsp* map = app->pickInfo.getMap();
@@ -622,7 +622,7 @@ void Gui::draw3dContextMenus() {
 
 				ImGui::Separator();
 
-				if (ImGui::MenuItem("Subdivide", 0, false, !app->isLoading)) {
+				if (menuItem("Subdivide", 0, false, !app->isLoading)) {
 					bool plural = app->pickInfo.faces.size() > 1;
 					LumpReplaceCommand* command = new LumpReplaceCommand(plural ? "Subdivide Faces" : "Subdivide Face");
 
@@ -639,9 +639,9 @@ void Gui::draw3dContextMenus() {
 
 					command->pushUndoState();
 				}
-				tooltip(g, "Split selected faces across the axis with the most texture pixels.");
+				menuTooltip("Split selected faces across the axis with the most texture pixels.");
 
-				if (ImGui::MenuItem("Subdivide until valid", 0, false, !app->isLoading)) {
+				if (menuItem("Subdivide until valid", 0, false, !app->isLoading)) {
 					bool plural = app->pickInfo.faces.size() > 1;
 					LumpReplaceCommand* command = new LumpReplaceCommand(plural ? "Subdivide Faces" : "Subdivide Face");
 
@@ -664,9 +664,9 @@ void Gui::draw3dContextMenus() {
 						command->pushUndoState();
 					}
 				}
-				tooltip(g, "Subdivide selected faces until they have valid surface extents.");
+				menuTooltip("Subdivide selected faces until they have valid surface extents.");
 
-				if (ImGui::MenuItem("Scale until valid", 0, false, !app->isLoading)) {
+				if (menuItem("Scale until valid", 0, false, !app->isLoading)) {
 					bool plural = app->pickInfo.faces.size() > 1;
 					LumpReplaceCommand* command = new LumpReplaceCommand(plural ? "Scale Faces" : "Scale Face");
 
@@ -684,22 +684,22 @@ void Gui::draw3dContextMenus() {
 						command->pushUndoState();
 					}
 				}
-				tooltip(g, "Scale selected faces until they have valid surface extents.");
+				menuTooltip("Scale selected faces until they have valid surface extents.");
 
 				ImGui::Separator();
 
-				if (ImGui::MenuItem("Copy lightmap", "(WIP)", false, app->pickInfo.faces.size() == 1)) {
+				if (menuItem("Copy lightmap", "(WIP)", false, app->pickInfo.faces.size() == 1)) {
 					copyLightmap();
 				}
-				tooltip(g, "Only works for faces with matching sizes/extents,\nand the lightmap might get shifted.");
+				menuTooltip("Only works for faces with matching sizes/extents,\nand the lightmap might get shifted.");
 
-				if (ImGui::MenuItem("Paste lightmap", "", false, copiedLightmapFace >= 0 && copiedLightmapFace < map->faceCount)) {
+				if (menuItem("Paste lightmap", "", false, copiedLightmapFace >= 0 && copiedLightmapFace < map->faceCount)) {
 					pasteLightmap();
 				}
 
 				ImGui::Separator();
 
-				if (ImGui::MenuItem("Hide", "H", false, !app->isLoading)) {
+				if (menuItem("Hide", "H", false, !app->isLoading)) {
 					app->hideSelectedFaces();
 				}
 			}
@@ -714,7 +714,7 @@ void Gui::draw3dContextMenus() {
 		{
 			if (app->pickInfo.leaves.empty()) {
 				/*
-				if (ImGui::MenuItem("Select Degenerates", "", false, !app->isLoading)) {
+				if (menuItem("Select Degenerates", "", false, !app->isLoading)) {
 					app->pickInfo.deselect();
 
 					for (int i = 0; i < map->models[0].nVisLeafs; i++) {
@@ -742,9 +742,9 @@ void Gui::draw3dContextMenus() {
 					app->mapRenderer->highlightPickedLeaves(true);
 					app->updateTextureAxes();
 				}
-				tooltip(g, "Select all leaves that the program failed to generate a mesh for.");
+				menuTooltip("Select all leaves that the program failed to generate a mesh for.");
 
-				if (ImGui::MenuItem("Select Sky", "", false, !app->isLoading)) {
+				if (menuItem("Select Sky", "", false, !app->isLoading)) {
 					app->pickInfo.deselect();
 
 					for (int i = 0; i < map->models[0].nVisLeafs; i++) {
@@ -759,9 +759,9 @@ void Gui::draw3dContextMenus() {
 					app->mapRenderer->highlightPickedLeaves(true);
 					app->updateTextureAxes();
 				}
-				tooltip(g, "Select all leaves with SKY contents.");
+				menuTooltip("Select all leaves with SKY contents.");
 
-				if (ImGui::MenuItem("Merge Unreachable", "", false, !app->isLoading)) {
+				if (menuItem("Merge Unreachable", "", false, !app->isLoading)) {
 					
 					int noface = 0;
 					for (int i = 1; i < map->models[0].nVisLeafs; i++) {
@@ -778,16 +778,16 @@ void Gui::draw3dContextMenus() {
 					app->mapRenderer->highlightPickedLeaves(true);
 					app->updateTextureAxes();
 				}
-				tooltip(g, "Merge leaves that are unreachable by the player and contain no faces.");
+				menuTooltip("Merge leaves that are unreachable by the player and contain no faces.");
 				*/
 
-				if (ImGui::MenuItem("Unhide All", 0, false, app->hiddenLeaves.size())) {
+				if (menuItem("Unhide All", 0, false, app->hiddenLeaves.size())) {
 					app->unhideLeaves();
 				}
-				tooltip(g, "Unhides leaves you previously marked as hidden.");
+				menuTooltip("Unhides leaves you previously marked as hidden.");
 			}
 			else {
-				if (ImGui::MenuItem("Select Connected", "", false, app->pickInfo.leaves.size() >= 1 && !app->isLoading)) {
+				if (menuItem("Select Connected", "", false, app->pickInfo.leaves.size() >= 1 && !app->isLoading)) {
 					vector<int> pickLeaves = app->pickInfo.leaves;
 					vector<int> connected = map->get_connected_leaves(app->mapRenderer->leafNavMesh, pickLeaves, app->hiddenLeaves);
 
@@ -800,9 +800,9 @@ void Gui::draw3dContextMenus() {
 					app->mapRenderer->highlightPickedLeaves(true);
 					app->updateTextureAxes();
 				}
-				tooltip(g, "Select all leaves in the potentially visible set (PVS) of the selected leaf(s).");
+				menuTooltip("Select all leaves in the potentially visible set (PVS) of the selected leaf(s).");
 
-				if (ImGui::MenuItem("Select PVS", "", false, app->pickInfo.leaves.size() >= 1)) {
+				if (menuItem("Select PVS", "", false, app->pickInfo.leaves.size() >= 1)) {
 					vector<int> pickLeaves = app->pickInfo.leaves;
 
 					for (int i = 0; i < pickLeaves.size(); i++) {
@@ -817,9 +817,9 @@ void Gui::draw3dContextMenus() {
 					app->mapRenderer->highlightPickedLeaves(true);
 					app->updateTextureAxes();
 				}
-				tooltip(g, "Select all leaves in the potentially visible set (PVS) of the selected leaf(s).");
+				menuTooltip("Select all leaves in the potentially visible set (PVS) of the selected leaf(s).");
 
-				if (ImGui::MenuItem("Convert to Model", "", false, app->pickInfo.leaves.size() > 1)) {
+				if (menuItem("Convert to Model", "", false, app->pickInfo.leaves.size() > 1)) {
 					LumpReplaceCommand* command = new LumpReplaceCommand("Convert to Model");
 
 					int modelIdx = map->convert_leaves_to_model(app->pickInfo.leaves);
@@ -835,17 +835,17 @@ void Gui::draw3dContextMenus() {
 					command->pushUndoState();
 					app->mapRenderer->reloadLeaves();
 				}
-				tooltip(g, "Converts selected world leaves to a BSP model to reduce world leaf count. "
+				menuTooltip("Converts selected world leaves to a BSP model to reduce world leaf count. "
 					"Collision and visibility is preserved, but decals won't work. Faces will also "
 					"be visible from a wider area due to increased leaf size. Too big and it will "
 					"be visible everywhere in the map, reducing performance."
 					"\n\nBest used in unreachable areas, or nooks and crannies where players are "
 					"unlikely to shoot.");
 
-				if (ImGui::MenuItem("Hide", "H", false, app->pickInfo.leaves.size() > 0)) {
+				if (menuItem("Hide", "H", false, app->pickInfo.leaves.size() > 0)) {
 					app->hideSelectedLeaves();
 				}
-				tooltip(g, "Hide selected leaves from view. This can be used to disconnect clusters of "
+				menuTooltip("Hide selected leaves from view. This can be used to disconnect clusters of "
 					"leaves for controllable flood selection.");
 			}
 
@@ -856,16 +856,15 @@ void Gui::draw3dContextMenus() {
 }
 
 void Gui::drawEditOptions(bool isMainMenu) {
-	ImGuiContext& g = *GImGui;
 	ImGuiIO& io = ImGui::GetIO();
 
 	bool entSelected = app->pickInfo.getEnt();
 	bool nonWorldspawnEntSelected = entSelected && app->pickInfo.getEntIndex() != 0;
 
-	if (ImGui::MenuItem("Cut", "Ctrl+X", false, nonWorldspawnEntSelected)) {
+	if (menuItem("Cut", "Ctrl+X", false, nonWorldspawnEntSelected)) {
 		app->cutEnts();
 	}
-	if (ImGui::MenuItem("Copy", "Ctrl+C", false, nonWorldspawnEntSelected)) {
+	if (menuItem("Copy", "Ctrl+C", false, nonWorldspawnEntSelected)) {
 		app->copyEnts(false);
 	}
 
@@ -875,18 +874,18 @@ void Gui::drawEditOptions(bool isMainMenu) {
 			canPaste = app->canPasteEnts();
 		editWasOpen = true;
 
-		if (ImGui::MenuItem("Paste", "Ctrl+V", false, canPaste && !app->isLoading)) {
+		if (menuItem("Paste", "Ctrl+V", false, canPaste && !app->isLoading)) {
 			app->pasteEnts(false);
 		}
-		tooltip(g, "Paste entities from your clipboard. Entity data is stored as text which you "
+		menuTooltip("Paste entities from your clipboard. Entity data is stored as text which you "
 			"can transfer to text editors or other bspguy windows.");
-		if (ImGui::MenuItem("Paste at original origin", 0, false, canPaste && !app->isLoading)) {
+		if (menuItem("Paste at original origin", 0, false, canPaste && !app->isLoading)) {
 			app->pasteEnts(true);
 		}
-		tooltip(g, "Pastes entities at the locations they were copied from.");
+		menuTooltip("Pastes entities at the locations they were copied from.");
 	}
 
-	if (ImGui::MenuItem("Delete", "Del", false, nonWorldspawnEntSelected)) {
+	if (menuItem("Delete", "Del", false, nonWorldspawnEntSelected)) {
 		app->deleteEnts();
 	}
 
@@ -924,7 +923,7 @@ void Gui::drawEditOptions(bool isMainMenu) {
 	}
 
 	if (anyBspModelSelected) {
-		ImGui::Separator();
+		menuSeparator();
 
 		bool anySolidSelected = false;
 		int numSolidsSelected = 0;
@@ -940,14 +939,14 @@ void Gui::drawEditOptions(bool isMainMenu) {
 		}
 
 		bool plural = numSolidsSelected > 1;
-		if (ImGui::BeginMenu(plural ? "BSP Models" : "BSP Model")) {
-			if (ImGui::MenuItem("Copy", 0, false, !app->isLoading && anySolidSelected)) {
+		if (menuBegin(plural ? "BSP Models" : "BSP Model")) {
+			if (menuItem("Copy", 0, false, !app->isLoading && anySolidSelected)) {
 				app->copyEnts(true);
 			}
-			tooltip(g, "Stores the entity and BSP model to the clipboard. Used to transfer BSP models between maps.\n\n"
+			menuTooltip("Stores the entity and BSP model to the clipboard. Used to transfer BSP models between maps.\n\n"
 				"Textures are included and embedded after pasting, except for textures that already exist in the map. ");
 
-			if (ImGui::MenuItem("Deduplicate", 0, false, !app->isLoading && anySolidSelected && app->pickInfo.ents.size() > 1)) {
+			if (menuItem("Deduplicate", 0, false, !app->isLoading && anySolidSelected && app->pickInfo.ents.size() > 1)) {
 				app->updateEntityLumpUndoState(map);
 
 				int firstModel = pickEnts[0]->getBspModelIdx();
@@ -971,11 +970,11 @@ void Gui::drawEditOptions(bool isMainMenu) {
 				app->pushEntityUndoState("Deduplicate Models");
 				app->mapRenderer->preRenderEnts();
 			}
-			tooltip(g, "Force entities to use the same BSP model.\n\n"
+			menuTooltip("Force entities to use the same BSP model.\n\n"
 				"The model used by the first entity you selected will be applied to all other selected entities."
 			);
 
-			if (ImGui::MenuItem("Duplicate", 0, false, !app->isLoading && anySolidSelected)) {
+			if (menuItem("Duplicate", 0, false, !app->isLoading && anySolidSelected)) {
 				LumpReplaceCommand* command = new LumpReplaceCommand("Duplicate BSP Model");
 
 				for (Entity* ent : pickEnts) {
@@ -986,11 +985,11 @@ void Gui::drawEditOptions(bool isMainMenu) {
 
 				command->pushUndoState();
 			}
-			tooltip(g, "Create a copy of this BSP model and assign it to this entity.\n\n"
+			menuTooltip("Create a copy of this BSP model and assign it to this entity.\n\n"
 				"In most cases you need to do this before you can use the scale/vertex/origin features in the Transformation widget. "
 				"This also prevents model edits from affecting multiple entities at once.");
 
-			if (ImGui::MenuItem("Merge", "", false, !app->isLoading && app->pickInfo.ents.size() > 1)) {
+			if (menuItem("Merge", "", false, !app->isLoading && app->pickInfo.ents.size() > 1)) {
 				LumpReplaceCommand* command = new LumpReplaceCommand("Merge Models");
 
 				// remove origins from models so that they merge at offsets seen in the editor
@@ -1007,9 +1006,9 @@ void Gui::drawEditOptions(bool isMainMenu) {
 					}
 				}
 			}
-			tooltip(g, "Merge solid entity models together.");
+			menuTooltip("Merge solid entity models together.");
 
-			if (ImGui::MenuItem("Select Shared")) {
+			if (menuItem("Select Shared")) {
 				int oldSelection = app->pickInfo.ents.size();
 				vector<int> modelIndexes = app->pickInfo.getModelIndexes();
 
@@ -1031,14 +1030,14 @@ void Gui::drawEditOptions(bool isMainMenu) {
 
 				app->postSelectEnt();
 			}
-			tooltip(g, "Select entities that share the selected BSP model(s).");
+			menuTooltip("Select entities that share the selected BSP model(s).");
 
-			ImGui::EndMenu();
+			menuEnd();
 		}		
 
-		if (ImGui::BeginMenu("Edit BSP Hulls", !app->isLoading)) {
-			if (ImGui::BeginMenu("Create", !app->invalidSolid && app->isTransformableSolid && anyValidHeadnode[0])) {
-				if (ImGui::MenuItem("Clipnodes")) {
+		if (menuBegin("Edit BSP Hulls", !app->isLoading)) {
+			if (menuBegin("Create", !app->invalidSolid && app->isTransformableSolid && anyValidHeadnode[0])) {
+				if (menuItem("Clipnodes")) {
 					ModelEditCommand* command = new ModelEditCommand("Create Model Clipnodes", modelIndexes);
 
 					for (int idx : modelIndexes) {
@@ -1059,12 +1058,12 @@ void Gui::drawEditOptions(bool isMainMenu) {
 
 					command->pushUndoState();
 				}
-				tooltip(g, "Creates clipnode hulls for the selected model by extending the planes of Hull 0.\nClipnodes are used for entity collision detection.");
+				menuTooltip("Creates clipnode hulls for the selected model by extending the planes of Hull 0.\nClipnodes are used for entity collision detection.");
 
-				ImGui::Separator();
+				menuSeparator();
 
 				for (int i = 1; i < MAX_MAP_HULLS; i++) {
-					if (ImGui::MenuItem(("Hull " + to_string(i)).c_str())) {
+					if (menuItem(("Hull " + to_string(i)).c_str())) {
 						ModelEditCommand* command = new ModelEditCommand("Create Model Hull", modelIndexes);
 
 						for (int idx : modelIndexes) {
@@ -1084,13 +1083,13 @@ void Gui::drawEditOptions(bool isMainMenu) {
 
 						command->pushUndoState();
 					}
-					tooltip(g, "Creates a clipnode hull for the selected model by extending the planes of Hull 0.\nClipnodes are used for entity collision detection.");
+					menuTooltip("Creates a clipnode hull for the selected model by extending the planes of Hull 0.\nClipnodes are used for entity collision detection.");
 				}
-				ImGui::EndMenu();
+				menuEnd();
 			}
 
-			if (ImGui::BeginMenu("Delete", !app->isLoading)) {
-				if (ImGui::MenuItem("All Hulls")) {
+			if (menuBegin("Delete", !app->isLoading)) {
+				if (menuItem("All Hulls")) {
 					ModelEditCommand* command = new ModelEditCommand("Delete Model Hulls", modelIndexes);
 
 					for (int idx : modelIndexes) {
@@ -1114,9 +1113,9 @@ void Gui::drawEditOptions(bool isMainMenu) {
 
 					command->pushUndoState();
 				}
-				tooltip(g, "Deletes all hulls from the selected model. Be careful using this as it can cause crashes if the entity needs a deleted hull.");
+				menuTooltip("Deletes all hulls from the selected model. Be careful using this as it can cause crashes if the entity needs a deleted hull.");
 
-				if (ImGui::MenuItem("Clipnodes")) {
+				if (menuItem("Clipnodes")) {
 					ModelEditCommand* command = new ModelEditCommand("Delete Model Clipnodes", modelIndexes);
 
 					for (int idx : modelIndexes) {
@@ -1139,13 +1138,13 @@ void Gui::drawEditOptions(bool isMainMenu) {
 
 					command->pushUndoState();
 				}
-				tooltip(g, "Deletes all clipnode hulls from the selected model. Be careful using this as it can cause crashes if the entity needs a deleted hull.");
+				menuTooltip("Deletes all clipnode hulls from the selected model. Be careful using this as it can cause crashes if the entity needs a deleted hull.");
 
-				ImGui::Separator();
+				menuSeparator();
 
 				for (int i = 0; i < MAX_MAP_HULLS; i++) {
 
-					if (ImGui::MenuItem(("Hull " + to_string(i)).c_str(), 0, false, anyValidHeadnode[i])) {
+					if (menuItem(("Hull " + to_string(i)).c_str(), 0, false, anyValidHeadnode[i])) {
 						ModelEditCommand* command = new ModelEditCommand("Delete Model Hull", modelIndexes);
 
 						for (int idx : modelIndexes) {
@@ -1166,14 +1165,14 @@ void Gui::drawEditOptions(bool isMainMenu) {
 
 						command->pushUndoState();
 					}
-					tooltip(g, "Deletes a hull from the selected model. Be careful using this as it can cause crashes if the entity needs the deleted hull.");
+					menuTooltip("Deletes a hull from the selected model. Be careful using this as it can cause crashes if the entity needs the deleted hull.");
 				}
 
-				ImGui::EndMenu();
+				menuEnd();
 			}
 
-			if (ImGui::BeginMenu("Simplify", !app->isLoading && (anyValidHeadnode[1] || anyValidHeadnode[2] || anyValidHeadnode[3]))) {
-				if (ImGui::MenuItem("Clipnodes")) {
+			if (menuBegin("Simplify", !app->isLoading && (anyValidHeadnode[1] || anyValidHeadnode[2] || anyValidHeadnode[3]))) {
+				if (menuItem("Clipnodes")) {
 					ModelEditCommand* command = new ModelEditCommand("Simplify Model Clipnodes", modelIndexes);
 
 					for (int idx : modelIndexes) {
@@ -1190,12 +1189,12 @@ void Gui::drawEditOptions(bool isMainMenu) {
 
 					command->pushUndoState();
 				}
-				tooltip(g, "Replaces all clipnode hulls with a simple box.");
+				menuTooltip("Replaces all clipnode hulls with a simple box.");
 
-				ImGui::Separator();
+				menuSeparator();
 
 				for (int i = 1; i < MAX_MAP_HULLS; i++) {
-					if (ImGui::MenuItem(("Hull " + to_string(i)).c_str(), 0, false, anyValidHeadnode[i])) {
+					if (menuItem(("Hull " + to_string(i)).c_str(), 0, false, anyValidHeadnode[i])) {
 						ModelEditCommand* command = new ModelEditCommand("Simplify Model Hull", modelIndexes);
 
 						for (int idx : modelIndexes) {
@@ -1215,19 +1214,19 @@ void Gui::drawEditOptions(bool isMainMenu) {
 
 						command->pushUndoState();
 					}
-					tooltip(g, "Replaces a clipnode hull with a simple box.");
+					menuTooltip("Replaces a clipnode hull with a simple box.");
 				}
 
-				ImGui::EndMenu();
+				menuEnd();
 			}
 
-			if (ImGui::BeginMenu("Redirect", anyCanRedirect && !app->isLoading)) {
+			if (menuBegin("Redirect", anyCanRedirect && !app->isLoading)) {
 				for (int i = 1; i < MAX_MAP_HULLS; i++) {
 					for (int k = 1; k < MAX_MAP_HULLS; k++) {
 						if (i == k)
 							continue;
 
-						if (ImGui::MenuItem(("Hull " + to_string(i) + " --> Hull " + to_string(k)).c_str(), 0, false, anyRedirectValid[i][k])) {
+						if (menuItem(("Hull " + to_string(i) + " --> Hull " + to_string(k)).c_str(), 0, false, anyRedirectValid[i][k])) {
 							ModelEditCommand* command = new ModelEditCommand("Redirect Model Hull", modelIndexes);
 
 							for (int idx : modelIndexes) {
@@ -1249,36 +1248,36 @@ void Gui::drawEditOptions(bool isMainMenu) {
 
 							command->pushUndoState();
 						}
-						tooltip(g, "Redirect a clipnode hull to another clipnode hull. This is safer than deleting but can make collision detection less accurate.");
+						menuTooltip("Redirect a clipnode hull to another clipnode hull. This is safer than deleting but can make collision detection less accurate.");
 					}
 
 					if (i != MAX_MAP_HULLS-1)
-						ImGui::Separator();
+						menuSeparator();
 				}
 
-				ImGui::EndMenu();
+				menuEnd();
 			}
 
-			ImGui::EndMenu();
+			menuEnd();
 		}
 	}
 
-	ImGui::Separator();
+	menuSeparator();
 
-	if (ImGui::MenuItem(app->movingEnt ? "Ungrab" : "Grab", "G", false, nonWorldspawnEntSelected)) {
+	if (menuItem(app->movingEnt ? "Ungrab" : "Grab", "G", false, nonWorldspawnEntSelected)) {
 		if (!app->movingEnt)
 			app->grabEnts();
 		else {
 			app->ungrabEnts();
 		}
 	}
-	tooltip(g, "Attach the entity to your camera for easy movement.\n"
+	menuTooltip("Attach the entity to your camera for easy movement.\n"
 		"Mouse wheel scrolling controls the distance from the camera."
 		"\nHold Shift/Ctrl for faster/slower distance adjustments.");
 
 	bool shouldHide = app->pickInfo.shouldHideSelection();
 
-	if (ImGui::MenuItem(shouldHide ? "Hide" : "Unhide", "H", false, nonWorldspawnEntSelected)) {
+	if (menuItem(shouldHide ? "Hide" : "Unhide", "H", false, nonWorldspawnEntSelected)) {
 		if (shouldHide) {
 			app->hideSelectedEnts();
 		}
@@ -1287,35 +1286,33 @@ void Gui::drawEditOptions(bool isMainMenu) {
 		}
 	}
 	if (isMainMenu) {
-		if (ImGui::MenuItem("Unhide All", 0, false, app->anyHiddenEnts || app->hiddenLeaves.size() || app->hiddenFaces.size())) {
+		if (menuItem("Unhide All", 0, false, app->anyHiddenEnts || app->hiddenLeaves.size() || app->hiddenFaces.size())) {
 			app->unhideEnts();
 			app->unhideLeaves();
 			app->unhideFaces();
 		}
 	}
-	if (ImGui::MenuItem("Transform", "Ctrl+M")) {
+	if (menuItem("Transform", "Ctrl+M")) {
 		showTransformWidget = !showTransformWidget;
 	}
-	ImGui::Separator();
-	if (ImGui::MenuItem("Properties", "Alt+Enter")) {
+	menuSeparator();
+	if (menuItem("Properties", "Alt+Enter")) {
 		showKeyvalueWidget = !showKeyvalueWidget;
 	}
 }
 
 void Gui::drawStandardMenuBar() {
-	ImGuiContext& g = *GImGui;
-
-	if (ImGui::BeginMenu("File"))
+	if (menuBegin("File"))
 	{
-		if (ImGui::MenuItem("Open", "Ctrl+O", false, !app->isLoading)) {
+		if (menuItem("Open", "Ctrl+O", false, !app->isLoading)) {
 			g_app->openMap((char*)NULL);
 		}
 
-		if (ImGui::BeginMenu("Recent Files", !app->isLoading)) {
+		if (menuBegin("Recent Files", !app->isLoading)) {
 			if (g_settings.recentFiles.size()) {
 				int idx = 1;
 				for (int i = g_settings.recentFiles.size() - 1; i >= 0; i--) {
-					if (ImGui::MenuItem((to_string(idx++) + ": " + g_settings.recentFiles[i]).c_str(), NULL)) {
+					if (menuItem((to_string(idx++) + ": " + g_settings.recentFiles[i]).c_str(), NULL)) {
 						string path = g_settings.recentFiles[i];
 						if (fileExists(path)) {
 							g_app->openMap(path.c_str());
@@ -1328,31 +1325,31 @@ void Gui::drawStandardMenuBar() {
 					}
 				}
 
-				ImGui::Separator();
+				menuSeparator();
 			}
 
-			if (ImGui::MenuItem("Clear", NULL, false, g_settings.recentFiles.size())) {
+			if (menuItem("Clear", NULL, false, g_settings.recentFiles.size())) {
 				g_settings.recentFiles.clear();
 				g_settings.save();
 			}
 
-			ImGui::EndMenu();
+			menuEnd();
 		}
 
 		Bsp* map = app->mapRenderer->map;
 
-		ImGui::BeginDisabled(app->emptyMapLoaded);
-		if (ImGui::MenuItem("Save", NULL)) {
+		menuBeginDisabled(app->emptyMapLoaded);
+		if (menuItem("Save", NULL)) {
 			map->update_ent_lump();
 			//map->write("yabma_move.bsp");
 			//map->write("D:/Steam/steamapps/common/Sven Co-op/svencoop_addon/maps/yabma_move.bsp");
 			map->write(map->path);
 			app->setInitialLumpState();
 		}
-		if (ImGui::MenuItem("Save As...", "Ctrl+Alt+S")) {
+		if (menuItem("Save As...", "Ctrl+Alt+S")) {
 			saveAs();
 		}
-		if (ImGui::MenuItem("Save a Copy As...", NULL)) {
+		if (menuItem("Save a Copy As...", NULL)) {
 			char* fname = tinyfd_saveFileDialog("Save a Copy As", map->path.c_str(),
 				1, bspFilterPatterns, "GoldSrc Map Files (*.bsp)");
 
@@ -1370,9 +1367,9 @@ void Gui::drawStandardMenuBar() {
 			}
 		}
 
-		ImGui::Separator();
+		menuSeparator();
 
-		if (ImGui::BeginMenu("Export"))
+		if (menuBegin("Export"))
 		{
 			string defaultPath = map->path;
 			int lastDot = defaultPath.find_last_of(".");
@@ -1380,7 +1377,7 @@ void Gui::drawStandardMenuBar() {
 				defaultPath = defaultPath.substr(0, lastDot);
 			}
 
-			if (ImGui::MenuItem("Entities (.ent)", "")) {
+			if (menuItem("Entities (.ent)", "")) {
 				char* fname = tinyfd_saveFileDialog("Export Entities", defaultPath.c_str(),
 					1, entFilterPatterns, "Entity File (*.ent)");
 
@@ -1391,9 +1388,9 @@ void Gui::drawStandardMenuBar() {
 					fclose(outfile);
 				}
 			}
-			tooltip(g, "Save entity definitions to a file.");
+			menuTooltip("Save entity definitions to a file.");
 
-			if (ImGui::MenuItem("Embedded Textures (.wad)", "")) {
+			if (menuItem("Embedded Textures (.wad)", "")) {
 				char* fname = tinyfd_saveFileDialog("Export Embedded Textures", defaultPath.c_str(),
 					1, wadFilterPatterns, "Half-Life Package (*.wad)");
 
@@ -1409,14 +1406,14 @@ void Gui::drawStandardMenuBar() {
 					}
 				}
 			}
-			tooltip(g, "Saves embedded textures to a WAD file. This does not unembed any textures.");
+			menuTooltip("Saves embedded textures to a WAD file. This does not unembed any textures.");
 
-			ImGui::EndMenu();
+			menuEnd();
 		}
 
-		if (ImGui::BeginMenu("Import"))
+		if (menuBegin("Import"))
 		{
-			if (ImGui::MenuItem("Entities (.ent)", "")) {
+			if (menuItem("Entities (.ent)", "")) {
 				string defaultPath = map->path;
 				int lastDot = defaultPath.find_last_of(".");
 				if (lastDot != -1) {
@@ -1478,57 +1475,57 @@ void Gui::drawStandardMenuBar() {
 					app->postSelectEnt();
 				}
 			}
-			tooltip(g, "Delete all map entities and load new ones from a file."
+			menuTooltip("Delete all map entities and load new ones from a file."
 				"\n\nTo add additional entities instead of replacing them, copy entity text from your .ent file and select Paste here.");
 
-			ImGui::EndMenu();
+			menuEnd();
 		}
 
-		ImGui::Separator();
+		menuSeparator();
 
-		if (ImGui::MenuItem("Merge", NULL, false, !app->isLoading)) {
+		if (menuItem("Merge", NULL, false, !app->isLoading)) {
 			char* fname = tinyfd_openFileDialog("Merge Map", "",
 				1, bspFilterPatterns, "GoldSrc Map Files (*.bsp)", 1);
 
 			if (fname)
 				g_app->merge(fname);
 		}
-		tooltip(g, ("Merge one other BSP into the current file.\n\n"
+		menuTooltip(("Merge one other BSP into the current file.\n\n"
 			"Equivalent CLI command:\nbspguy merge " + map->name + " -noripent -maps \""
 			+ map->name + ",other_map\"").c_str());
 
-		if (ImGui::MenuItem("Merge Multiple", NULL, false, !app->isLoading) && g_app->confirmMapExit()) {
+		if (menuItem("Merge Multiple", NULL, false, !app->isLoading) && g_app->confirmMapExit()) {
 			showMergePopup = true;
 		}
-		tooltip(g, "Merge multiple BSPs into a new file.");
+		menuTooltip("Merge multiple BSPs into a new file.");
 
-		if (ImGui::MenuItem("Reload", 0, false, !app->isLoading)) {
+		if (menuItem("Reload", 0, false, !app->isLoading)) {
 			app->reloadMaps();
 			refresh();
 		}
-		tooltip(g, "Discard all changes and reload the map.\n");
+		menuTooltip("Discard all changes and reload the map.\n");
 
-		if (ImGui::MenuItem("Validate")) {
+		if (menuItem("Validate")) {
 			logf("\n-------- Validating %s --------\n", map->name.c_str());
 			map->validate();
 			logf("-----------------------------------------\n", map->name.c_str());
 			ImGui::SetWindowCollapsed("Messages", false);
 			showLogWidget = true;
 		}
-		tooltip(g, "Checks BSP data structures for invalid values and references. Trivial problems are fixed automatically. Results are output to the Messages widget.");
-		ImGui::EndDisabled();
+		menuTooltip("Checks BSP data structures for invalid values and references. Trivial problems are fixed automatically. Results are output to the Messages widget.");
+		menuEndDisabled();
 
-		ImGui::Separator();
-		if (ImGui::MenuItem("Exit", NULL)) {
+		menuSeparator();
+		if (menuItem("Exit", NULL)) {
 			g_settings.save();
 			glfwTerminate();
 			std::exit(0);
 		}
-		ImGui::EndMenu();
+		menuEnd();
 	}
 
-	if (ImGui::BeginMenu("Edit")) {
-		ImGui::BeginDisabled(app->emptyMapLoaded);
+	if (menuBegin("Edit")) {
+		menuBeginDisabled(app->emptyMapLoaded);
 		Command* undoCmd = !app->undoHistory.empty() ? app->undoHistory[app->undoHistory.size() - 1] : NULL;
 		Command* redoCmd = !app->redoHistory.empty() ? app->redoHistory[app->redoHistory.size() - 1] : NULL;
 		string undoTitle = undoCmd ? "Undo " + undoCmd->desc : "Can't undo";
@@ -1539,107 +1536,107 @@ void Gui::drawStandardMenuBar() {
 		bool nonWorldspawnEntSelected = entSelected && app->pickInfo.getEntIndex() != 0;
 		Bsp* map = app->mapRenderer->map;
 
-		if (ImGui::MenuItem(undoTitle.c_str(), "Ctrl+Z", false, canUndo)) {
+		if (menuItem(undoTitle.c_str(), "Ctrl+Z", false, canUndo)) {
 			app->undo();
 		}
-		else if (ImGui::MenuItem(redoTitle.c_str(), "Ctrl+Y", false, canRedo)) {
+		else if (menuItem(redoTitle.c_str(), "Ctrl+Y", false, canRedo)) {
 			app->redo();
 		}
 
-		ImGui::Separator();
+		menuSeparator();
 
 		drawEditOptions(true);
 
-		ImGui::EndDisabled();
-		ImGui::EndMenu();
+		menuEndDisabled();
+		menuEnd();
 	}
 	else
 		editWasOpen = false;
 
-	if (ImGui::BeginMenu("View")) {
+	if (menuBegin("View")) {
 		ImGui::PushItemFlag(ImGuiItemFlags_AutoClosePopups, false);
-		if (ImGui::MenuItem("Textures", 0, g_settings.render_flags & RENDER_TEXTURES)) {
+		if (menuItem("Textures", 0, g_settings.render_flags & RENDER_TEXTURES)) {
 			g_settings.render_flags ^= RENDER_TEXTURES;
 		}
-		tooltip(g, "Render textures for all faces.");
+		menuTooltip("Render textures for all faces.");
 
-		if (ImGui::MenuItem("Lightmaps", 0, g_settings.render_flags & RENDER_LIGHTMAPS)) {
+		if (menuItem("Lightmaps", 0, g_settings.render_flags & RENDER_LIGHTMAPS)) {
 			g_settings.render_flags ^= RENDER_LIGHTMAPS;
 		}
-		tooltip(g, "Render lighting textures for all faces.");
+		menuTooltip("Render lighting textures for all faces.");
 
-		if (ImGui::MenuItem("Wireframe", 0, g_settings.render_flags & RENDER_WIREFRAME)) {
+		if (menuItem("Wireframe", 0, g_settings.render_flags & RENDER_WIREFRAME)) {
 			g_settings.render_flags ^= RENDER_WIREFRAME;
 		}
-		tooltip(g, "Outline all faces.");
+		menuTooltip("Outline all faces.");
 
-		if (ImGui::MenuItem("Special World Faces", 0, g_settings.render_flags & RENDER_SPECIAL)) {
+		if (menuItem("Special World Faces", 0, g_settings.render_flags & RENDER_SPECIAL)) {
 			g_settings.render_flags ^= RENDER_SPECIAL;
 		}
-		tooltip(g, "Render special faces that are normally invisible and/or have special rendering properties (e.g. the SKY texture).");
+		menuTooltip("Render special faces that are normally invisible and/or have special rendering properties (e.g. the SKY texture).");
 
-		if (ImGui::BeginMenu("Clipnodes")) {
-			if (ImGui::MenuItem("World", 0, g_settings.render_flags & RENDER_WORLD_CLIPNODES)) {
+		if (menuBegin("Clipnodes")) {
+			if (menuItem("World", 0, g_settings.render_flags & RENDER_WORLD_CLIPNODES)) {
 				g_settings.render_flags ^= RENDER_WORLD_CLIPNODES;
 			}
-			tooltip(g, "Render clipnode hulls for worldspawn");
+			menuTooltip("Render clipnode hulls for worldspawn");
 
-			if (ImGui::MenuItem("Entities", 0, g_settings.render_flags & RENDER_ENT_CLIPNODES)) {
+			if (menuItem("Entities", 0, g_settings.render_flags & RENDER_ENT_CLIPNODES)) {
 				g_settings.render_flags ^= RENDER_ENT_CLIPNODES;
 			}
-			tooltip(g, "Render clipnode hulls for solid entities");
+			menuTooltip("Render clipnode hulls for solid entities");
 
-			if (ImGui::MenuItem("Transparency", 0, transparentClipnodes)) {
+			if (menuItem("Transparency", 0, transparentClipnodes)) {
 				transparentClipnodes = !transparentClipnodes;
 				g_app->mapRenderer->updateClipnodeOpacity(transparentClipnodes ? 128 : 255);
 			}
-			tooltip(g, "Render clipnode meshes with transparency.");
+			menuTooltip("Render clipnode meshes with transparency.");
 			g_settings.render_flags = g_settings.render_flags;
 
-			ImGui::Separator();
+			menuSeparator();
 
-			if (ImGui::MenuItem("Auto Hulls", 0, app->clipnodeRenderHull == -1)) {
+			if (menuItem("Auto Hulls", 0, app->clipnodeRenderHull == -1)) {
 				app->clipnodeRenderHull = -1;
 			}
-			tooltip(g, "Render collision hulls for things which would otherwise be invisible."
+			menuTooltip("Render collision hulls for things which would otherwise be invisible."
 				"\n\nAn example of this is a trigger_once which had the NULL texture applied to it by the mapper. "
 				"That entity would have no visible faces and so would be invisible if its collision hull were not rendered instead.");
 
-			if (ImGui::MenuItem("Hull 0 (Point)", 0, app->clipnodeRenderHull == 0)) {
+			if (menuItem("Hull 0 (Point)", 0, app->clipnodeRenderHull == 0)) {
 				app->clipnodeRenderHull = 0;
 			}
-			tooltip(g, "Renders hull 0 regardless of object visibility.\n\n"
+			menuTooltip("Renders hull 0 regardless of object visibility.\n\n"
 				"This hull is used for point-sized object collision and mesh rendering.");
 
-			if (ImGui::MenuItem("Hull 1 (Human)", 0, app->clipnodeRenderHull == 1)) {
+			if (menuItem("Hull 1 (Human)", 0, app->clipnodeRenderHull == 1)) {
 				app->clipnodeRenderHull = 1;
 			}
-			tooltip(g, "Renders hull 1 regardless of object visibility."
+			menuTooltip("Renders hull 1 regardless of object visibility."
 				"\n\nThis is a collision hull used by standing players and human-sized monsters.");
 
-			if (ImGui::MenuItem("Hull 2 (Large)", 0, app->clipnodeRenderHull == 2)) {
+			if (menuItem("Hull 2 (Large)", 0, app->clipnodeRenderHull == 2)) {
 				app->clipnodeRenderHull = 2;
 			}
-			tooltip(g, "Renders hull 2 regardless of object visibility.\n\n"
+			menuTooltip("Renders hull 2 regardless of object visibility.\n\n"
 				"This is a collision hull used by large monsters and pushable objects.");
 
-			if (ImGui::MenuItem("Hull 3 (Head)", 0, app->clipnodeRenderHull == 3)) {
+			if (menuItem("Hull 3 (Head)", 0, app->clipnodeRenderHull == 3)) {
 				app->clipnodeRenderHull = 3;
 			}
-			tooltip(g, "Renders hull 3 regardless of object visibility.\n\n"
+			menuTooltip("Renders hull 3 regardless of object visibility.\n\n"
 				"This is a collision hull used by crouching players and small monsters.");
 
-			ImGui::EndMenu();
+			menuEnd();
 		}
 
-		ImGui::Separator();
+		menuSeparator();
 
-		if (ImGui::MenuItem("Point Entities", 0, g_settings.render_flags & RENDER_POINT_ENTS)) {
+		if (menuItem("Point Entities", 0, g_settings.render_flags & RENDER_POINT_ENTS)) {
 			g_settings.render_flags ^= RENDER_POINT_ENTS;
 		}
-		tooltip(g, "Render point-sized entities which either have no model or reference MDL/SPR files.");
+		menuTooltip("Render point-sized entities which either have no model or reference MDL/SPR files.");
 
-		if (ImGui::MenuItem("Solid Entities", 0, g_settings.render_flags & RENDER_ENTS)) {
+		if (menuItem("Solid Entities", 0, g_settings.render_flags & RENDER_ENTS)) {
 			if (g_settings.render_flags & RENDER_ENTS) {
 				g_settings.render_flags &= ~(RENDER_ENTS | RENDER_SPECIAL_ENTS);
 			}
@@ -1647,20 +1644,20 @@ void Gui::drawStandardMenuBar() {
 				g_settings.render_flags |= RENDER_ENTS | RENDER_SPECIAL_ENTS;
 			}
 		}
-		tooltip(g, "Render entities that reference BSP models.");
+		menuTooltip("Render entities that reference BSP models.");
 
-		if (ImGui::MenuItem("Entity Direction Vectors", 0, g_settings.render_flags & RENDER_ENT_DIRECTIONS)) {
+		if (menuItem("Entity Direction Vectors", 0, g_settings.render_flags & RENDER_ENT_DIRECTIONS)) {
 			g_settings.render_flags ^= RENDER_ENT_DIRECTIONS;
 			app->updateEntDirectionVectors();
 		}
-		tooltip(g, "Display direction vectors for selected entities.\n"
+		menuTooltip("Display direction vectors for selected entities.\n"
 			"For point entities, vectors usually represent orientation.\n"
 			"For solid entities, vectors usually represent movement direction.");
 
-		if (ImGui::MenuItem("Entity Links", 0, g_settings.render_flags & RENDER_ENT_CONNECTIONS)) {
+		if (menuItem("Entity Links", 0, g_settings.render_flags & RENDER_ENT_CONNECTIONS)) {
 			g_settings.render_flags ^= RENDER_ENT_CONNECTIONS;
 		}
-		tooltip(g, "Show how entities connect to each other.\n\n"
+		menuTooltip("Show how entities connect to each other.\n\n"
 			"Yellow line = Selected entity targets the connected entity.\n"
 			"Blue line = Selected entity is targetted by the connected entity.\n"
 			"Green line = Selected entity and connected entity target each other.\n\n"
@@ -1668,15 +1665,15 @@ void Gui::drawStandardMenuBar() {
 			"to find connections depending on the game the map was compiled for."
 		);
 
-		if (ImGui::MenuItem("Entity Render Modes", 0, g_settings.render_flags & RENDER_RENDER_MODES)) {
+		if (menuItem("Entity Render Modes", 0, g_settings.render_flags & RENDER_RENDER_MODES)) {
 			g_settings.render_flags ^= RENDER_RENDER_MODES;
 		}
-		tooltip(g, "Respect entity rendermode, renderamt, and rendercolor keys.\n\n"
+		menuTooltip("Respect entity rendermode, renderamt, and rendercolor keys.\n\n"
 			"This enables transparent textures and models. In some cases it makes "
 			"entities completely invisible which can make selection difficult."
 		);
 
-		if (ImGui::MenuItem("Models", 0, g_settings.render_flags & RENDER_STUDIO_MDL)) {
+		if (menuItem("Models", 0, g_settings.render_flags & RENDER_STUDIO_MDL)) {
 			g_settings.render_flags ^= RENDER_STUDIO_MDL;
 
 			if (!(g_settings.render_flags & RENDER_STUDIO_MDL)) {
@@ -1685,9 +1682,9 @@ void Gui::drawStandardMenuBar() {
 				}
 			}
 		}
-		tooltip(g, "Display game models instead of colored cubes where available.");
+		menuTooltip("Display game models instead of colored cubes where available.");
 
-		if (ImGui::MenuItem("Sprites", 0, g_settings.render_flags & RENDER_SPRITES)) {
+		if (menuItem("Sprites", 0, g_settings.render_flags & RENDER_SPRITES)) {
 			g_settings.render_flags ^= RENDER_SPRITES;
 
 			if (!(g_settings.render_flags & RENDER_SPRITES)) {
@@ -1696,28 +1693,28 @@ void Gui::drawStandardMenuBar() {
 				}
 			}
 		}
-		tooltip(g, "Display sprites instead of colored cubes where available.");
+		menuTooltip("Display sprites instead of colored cubes where available.");
 
-		ImGui::Separator();
+		menuSeparator();
 
-		if (ImGui::MenuItem("Map Boundaries", 0, g_settings.render_flags & RENDER_MAP_BOUNDARY)) {
+		if (menuItem("Map Boundaries", 0, g_settings.render_flags & RENDER_MAP_BOUNDARY)) {
 			g_settings.render_flags ^= RENDER_MAP_BOUNDARY;
 		}
-		tooltip(g, "Renders map boundaries as a transparent box around the world. Entities which leave "
+		menuTooltip("Renders map boundaries as a transparent box around the world. Entities which leave "
 			"this box may have visual glitches depending on the engine this map runs in.");
 
-		if (ImGui::MenuItem("Origin", 0, g_settings.render_flags & RENDER_ORIGIN)) {
+		if (menuItem("Origin", 0, g_settings.render_flags & RENDER_ORIGIN)) {
 			g_settings.render_flags ^= RENDER_ORIGIN;
 		}
-		tooltip(g, "Displays a colored cross at the world origin (0,0,0)");
+		menuTooltip("Displays a colored cross at the world origin (0,0,0)");
 
 		ImGui::PopItemFlag();
-		ImGui::EndMenu();
+		menuEnd();
 	}
 
-	if (ImGui::BeginMenu("Settings"))
+	if (menuBegin("Settings"))
 	{
-		if (ImGui::MenuItem("Editor Setup", NULL)) {
+		if (menuItem("Editor Setup", NULL)) {
 			if (!showSettingsWidget) {
 				reloadSettings = true;
 			}
@@ -1725,13 +1722,13 @@ void Gui::drawStandardMenuBar() {
 			showSettingsWidget = true;
 		}
 
-		ImGui::Separator();
+		menuSeparator();
 
 		ImGui::PushItemFlag(ImGuiItemFlags_AutoClosePopups, false);
 
 		bool changed = false;
-		if (ImGui::BeginMenu("Engine")) {
-			if (ImGui::MenuItem("Half-Life", 0, g_settings.engine == ENGINE_HALF_LIFE, !app->isLoading)) {
+		if (menuBegin("Engine")) {
+			if (menuItem("Half-Life", 0, g_settings.engine == ENGINE_HALF_LIFE, !app->isLoading)) {
 				changed = g_settings.engine != ENGINE_HALF_LIFE;
 				g_settings.engine = ENGINE_HALF_LIFE;
 				if (g_settings.mapsize_auto) {
@@ -1739,9 +1736,9 @@ void Gui::drawStandardMenuBar() {
 					g_settings.mapsize_max = 4096;
 				}
 			}
-			tooltip(g, "The standard GoldSrc engine.\n");
+			menuTooltip("The standard GoldSrc engine.\n");
 
-			if (ImGui::MenuItem("Sven Co-op", 0, g_settings.engine == ENGINE_SVEN_COOP, !app->isLoading)) {
+			if (menuItem("Sven Co-op", 0, g_settings.engine == ENGINE_SVEN_COOP, !app->isLoading)) {
 				changed = g_settings.engine != ENGINE_SVEN_COOP;
 				g_settings.engine = ENGINE_SVEN_COOP;
 				if (g_settings.mapsize_auto) {
@@ -1749,17 +1746,17 @@ void Gui::drawStandardMenuBar() {
 					g_settings.mapsize_max = 32768;
 				}
 			}
-			tooltip(g, "Sven Co-op has higher map limits than Half-Life. Some maps need this selected to display correctly in the editor."
+			menuTooltip("Sven Co-op has higher map limits than Half-Life. Some maps need this selected to display correctly in the editor."
 				"\n\nAttempting to run a "
 				"Sven Co-op map in Half-Life may result in AllocBlock Full errors, Bad Surface Extents, "
 				"crashes caused by large textures, and visual glitches caused by crossing the +/-4096 map boundary. "
 				"See the Tools menu for solutions to these problems.");
 
-			ImGui::EndMenu();
+			menuEnd();
 		}
 
-		if (ImGui::BeginMenu("Map Size")) {
-			if (ImGui::MenuItem("Auto", 0, g_settings.mapsize_auto)) {
+		if (menuBegin("Map Size")) {
+			if (menuItem("Auto", 0, g_settings.mapsize_auto)) {
 				if (g_settings.engine == ENGINE_HALF_LIFE) {
 					g_settings.mapsize_min = -4096;
 					g_settings.mapsize_max = 4096;
@@ -1770,28 +1767,28 @@ void Gui::drawStandardMenuBar() {
 				}
 				g_settings.mapsize_auto = true;
 			}
-			tooltip(g, "The map size will be set according to the Engine you choose.");
+			menuTooltip("The map size will be set according to the Engine you choose.");
 
-			if (ImGui::MenuItem("+/-4096 (Half-Life)", 0, !g_settings.mapsize_auto && g_settings.mapsize_min == -4096 && g_settings.mapsize_max == 4096)) {
+			if (menuItem("+/-4096 (Half-Life)", 0, !g_settings.mapsize_auto && g_settings.mapsize_min == -4096 && g_settings.mapsize_max == 4096)) {
 				g_settings.mapsize_min = -4096;
 				g_settings.mapsize_max = 4096;
 				g_settings.mapsize_auto = false;
 			}
-			tooltip(g, "The default map size for Half-Life and most of its mods.");
+			menuTooltip("The default map size for Half-Life and most of its mods.");
 			
-			if (ImGui::MenuItem("+/-32768 (Sven Co-op)", 0, !g_settings.mapsize_auto && g_settings.mapsize_min == -32768 && g_settings.mapsize_max == 32768)) {
+			if (menuItem("+/-32768 (Sven Co-op)", 0, !g_settings.mapsize_auto && g_settings.mapsize_min == -32768 && g_settings.mapsize_max == 32768)) {
 				g_settings.mapsize_min = -32768;
 				g_settings.mapsize_max = 32768;
 				g_settings.mapsize_auto = false;
 			}
-			tooltip(g, "The practical map size for Sven Co-op.");
+			menuTooltip("The practical map size for Sven Co-op.");
 			
-			if (ImGui::MenuItem("+/-131072 (Sven Co-op)", 0, !g_settings.mapsize_auto && g_settings.mapsize_min == -131072 && g_settings.mapsize_max == 131072)) {
+			if (menuItem("+/-131072 (Sven Co-op)", 0, !g_settings.mapsize_auto && g_settings.mapsize_min == -131072 && g_settings.mapsize_max == 131072)) {
 				g_settings.mapsize_min = -131072;
 				g_settings.mapsize_max = 131072;
 				g_settings.mapsize_auto = false;
 			}
-			tooltip(g, "The technically correct map size for Sven Co-op. Players can run around in this giant area but the game becomes a buggy mess once you pass the +/-32768 boundary.");
+			menuTooltip("The technically correct map size for Sven Co-op. Players can run around in this giant area but the game becomes a buggy mess once you pass the +/-32768 boundary.");
 			
 			for (int i = 0; i < g_app->fgds.size(); i++) {
 				Fgd* fgd = g_app->fgds[i];
@@ -1808,13 +1805,13 @@ void Gui::drawStandardMenuBar() {
 				else
 					name = "+/-" + to_string(max) + " (" + fgd->name + ".fgd)";
 
-				if (ImGui::MenuItem(name.c_str(), 0, g_settings.mapsize_min == min && g_settings.mapsize_max == max)) {
+				if (menuItem(name.c_str(), 0, g_settings.mapsize_min == min && g_settings.mapsize_max == max)) {
 					g_settings.mapsize_min = min;
 					g_settings.mapsize_max = max;
 				}
-				tooltip(g, ("The @mapsize loaded from " + fgd->name + ".fgd.").c_str());
+				menuTooltip(("The @mapsize loaded from " + fgd->name + ".fgd.").c_str());
 			}
-			ImGui::EndMenu();
+			menuEnd();
 		}
 
 		if (changed) {
@@ -1824,16 +1821,16 @@ void Gui::drawStandardMenuBar() {
 		}
 		
 		ImGui::PopItemFlag();
-		ImGui::EndMenu();
+		menuEnd();
 	}
 
-	if (ImGui::BeginMenu("Create"))
+	if (menuBegin("Create"))
 	{
 		Bsp* map = app->mapRenderer->map;
 
-		ImGui::BeginDisabled(app->emptyMapLoaded);
+		menuBeginDisabled(app->emptyMapLoaded);
 
-		if (ImGui::MenuItem("Point Entity", 0, false, true)) {
+		if (menuItem("Point Entity", 0, false, true)) {
 			Entity* newEnt = new Entity();
 			vec3 origin = (app->cameraOrigin + app->cameraForward * 100);
 			if (app->gridSnappingEnabled)
@@ -1847,9 +1844,9 @@ void Gui::drawStandardMenuBar() {
 			createCommand->execute();
 			app->pushUndoCommand(createCommand);
 		}
-		tooltip(g, "Create a point entity. This is a ripent-only operation which does not affect BSP structures.\n");
+		menuTooltip("Create a point entity. This is a ripent-only operation which does not affect BSP structures.\n");
 
-		if (ImGui::MenuItem("BSP Model", 0, false, !app->isLoading)) {
+		if (menuItem("BSP Model", 0, false, !app->isLoading)) {
 			LumpReplaceCommand* command = new LumpReplaceCommand("Create Model");
 
 			vec3 origin = app->cameraOrigin + app->cameraForward * 100;
@@ -1874,9 +1871,9 @@ void Gui::drawStandardMenuBar() {
 
 			command->pushUndoState();
 		}
-		tooltip(g, "Create a BSP model and attach it to a new entity. This is not a ripent-only operation and will create new BSP structures.\n");
+		menuTooltip("Create a BSP model and attach it to a new entity. This is not a ripent-only operation and will create new BSP structures.\n");
 
-		if (ImGui::MenuItem("Cull Entity", 0, false, true)) {
+		if (menuItem("Cull Entity", 0, false, true)) {
 			Entity* newEnt = new Entity();
 			vec3 origin = (app->cameraOrigin + app->cameraForward * 100) - app->mapRenderer->mapOffset;
 			if (app->gridSnappingEnabled)
@@ -1890,15 +1887,15 @@ void Gui::drawStandardMenuBar() {
 			createCommand->execute();
 			app->pushUndoCommand(createCommand);
 		}
-		tooltip(g, "Create a point entity for use with the culling tool. 2 of these define the bounding box for the Cull Box deletion tool.\n");
+		menuTooltip("Create a point entity for use with the culling tool. 2 of these define the bounding box for the Cull Box deletion tool.\n");
 
-		ImGui::EndDisabled();
-		ImGui::EndMenu();
+		menuEndDisabled();
+		menuEnd();
 	}
 
-	if (ImGui::BeginMenu("Tools"))
+	if (menuBegin("Tools"))
 	{
-		ImGui::BeginDisabled(app->emptyMapLoaded);
+		menuBeginDisabled(app->emptyMapLoaded);
 		Bsp* map = app->mapRenderer->map;
 
 		static vector<Wad*> emptyWads;
@@ -1908,9 +1905,9 @@ void Gui::drawStandardMenuBar() {
 		bool hasAnyCollision = anyHullValid[1] || anyHullValid[2] || anyHullValid[3];
 
 		/*
-		if (ImGui::BeginMenu("Delete Hull", hasAnyCollision && !app->isLoading)) {
+		if (menuBegin("Delete Hull", hasAnyCollision && !app->isLoading)) {
 			for (int i = 1; i < MAX_MAP_HULLS; i++) {
-				if (ImGui::MenuItem(("Hull " + to_string(i)).c_str(), NULL, false, anyHullValid[i])) {
+				if (menuItem(("Hull " + to_string(i)).c_str(), NULL, false, anyHullValid[i])) {
 					Bsp* map = app->mapRenderer->map;
 					map->delete_hull(i, -1);
 					app->mapRenderer->reloadClipnodes();
@@ -1918,26 +1915,26 @@ void Gui::drawStandardMenuBar() {
 					checkValidHulls();
 				}
 			}
-			ImGui::EndMenu();
+			menuEnd();
 		}
-		tooltip(g, "Deletes a BSP hull from all models including worldspawn. This saves a large "
+		menuTooltip("Deletes a BSP hull from all models including worldspawn. This saves a large "
 			"amount of clipnodes but breaks collision for entities that use the hulls.\n\n"
 			"Some entities may fall outside of the world when the map starts. In most cases it's "
 			"better to use the Redirect Hull option or let the Optimize command decide which"
 			"hulls to redirect.\n");
 		*/
 
-		if (ImGui::MenuItem("Deduplicate Models", 0, false, !app->isLoading)) {
+		if (menuItem("Deduplicate Models", 0, false, !app->isLoading)) {
 			deduplicateOpen = 1;
 		}
-		tooltip(g, "Scans for duplicated BSP models and updates entity model keys to reference only one model from set of duplicated models. "
+		menuTooltip("Scans for duplicated BSP models and updates entity model keys to reference only one model from set of duplicated models. "
 			"This lowers the model count and allows more game models to be precached. Lightmaps are ignored during the scan, so this might "
 			"make some entities appear too bright in dark areas, or too dark in lit areas.\n\n"
 			"This does not delete BSP data unless you run the Clean command afterward. Cut/hide problematic entities before "
 			"deduplicating if you don't want their models swapped.");
 
-		if (ImGui::BeginMenu("Delete BSP Data", !app->isLoading)) {
-			if (ImGui::MenuItem("Clean", 0, false, !app->isLoading)) {
+		if (menuBegin("Delete BSP Data", !app->isLoading)) {
+			if (menuItem("Clean", 0, false, !app->isLoading)) {
 				LumpReplaceCommand* command = new LumpReplaceCommand("Clean " + map->name);
 
 				logf("Cleaning %s\n", map->name.c_str());
@@ -1945,12 +1942,12 @@ void Gui::drawStandardMenuBar() {
 
 				command->pushUndoState();
 			}
-			tooltip(g, "Removes unreferenced structures in the BSP data. Run this after editing BSP models.\n\nWhen you edit BSP models or delete"
+			menuTooltip("Removes unreferenced structures in the BSP data. Run this after editing BSP models.\n\nWhen you edit BSP models or delete"
 				" references to them, the data is not deleted until you run this command. "
 				"If you are close exceeding engine limits, you may need to run this regularly while creating "
 				"and editing models. Watch the Limits and Messages widgets to see how many structures were removed.");
 
-			if (ImGui::MenuItem("Optimize", 0, false, !app->isLoading)) {
+			if (menuItem("Optimize", 0, false, !app->isLoading)) {
 				LumpReplaceCommand* command = new LumpReplaceCommand("Optimize " + map->name);
 
 				logf("Optimizing %s\n", map->name.c_str());
@@ -1966,16 +1963,16 @@ void Gui::drawStandardMenuBar() {
 
 				command->pushUndoState();
 			}
-			tooltip(g, g_optimize_tip);
+			menuTooltip(g_optimize_tip);
 
-			ImGui::Separator();
+			menuSeparator();
 
-			if (ImGui::BeginMenu("Clipnode Hull", hasAnyCollision && !app->isLoading)) {
+			if (menuBegin("Clipnode Hull", hasAnyCollision && !app->isLoading)) {
 				for (int i = 1; i < MAX_MAP_HULLS; i++) {
 					for (int k = 1; k < MAX_MAP_HULLS; k++) {
 						if (i == k)
 							continue;
-						if (ImGui::MenuItem(("Hull " + to_string(i) + " --> Hull " + to_string(k)).c_str(), "", false, anyHullValid[k])) {
+						if (menuItem(("Hull " + to_string(i) + " --> Hull " + to_string(k)).c_str(), "", false, anyHullValid[k])) {
 							LumpReplaceCommand* command = new LumpReplaceCommand("Redirect Hull " + to_string(i));
 
 							Bsp* map = app->mapRenderer->map;
@@ -1988,7 +1985,7 @@ void Gui::drawStandardMenuBar() {
 
 							command->pushUndoState();
 						}
-						tooltip(g, "Redirects a clipnode hull in all models including worldspawn. This frees up a large "
+						menuTooltip("Redirects a clipnode hull in all models including worldspawn. This frees up a large "
 							"amount of clipnodes but reduces collision accuracy for entities that use the removed hulls.\n\n"
 							"Use this if the Optimize command refused to remove/redirect a hull, and you're ok with the side effects of forcing its removal. "
 							"Some entities may clip into walls, hover above the ground, be able/unable to enter certain areas.\n\n"
@@ -1998,12 +1995,12 @@ void Gui::drawStandardMenuBar() {
 						);
 					}
 					if (i != MAX_MAP_HULLS-1)
-						ImGui::Separator();
+						menuSeparator();
 				}
-				ImGui::EndMenu();
+				menuEnd();
 			}
 
-			if (ImGui::MenuItem("Cull Box", 0, false, !app->isLoading)) {
+			if (menuItem("Cull Box", 0, false, !app->isLoading)) {
 				if (!g_app->hasCullbox) {
 					logf("Create at least 2 entities with \"cull\" as a classname first!\n");
 				}
@@ -2013,13 +2010,13 @@ void Gui::drawStandardMenuBar() {
 					command->pushUndoState();
 				}
 			}
-			tooltip(g, "Deletes BSP data and entities inside of a box defined by 2 \"cull\" entities "
+			menuTooltip("Deletes BSP data and entities inside of a box defined by 2 \"cull\" entities "
 				"(for the min and max extent of the box). Works best with fully enclosed areas. "
 				"Partially deleting features in a room will likely result in holes and broken clipnodes.\n\n"
 				"Create 2 cull entities to define the culling box. "
 				"A transparent red box will form between them.");
 
-			ImGui::Separator();
+			menuSeparator();
 
 			static const char* optionNames[7] = {
 				"OOB All Axes",
@@ -2060,7 +2057,7 @@ void Gui::drawStandardMenuBar() {
 			};
 
 			for (int i = 0; i < 7; i++) {
-				if (ImGui::MenuItem(optionNames[i], 0, false, !app->isLoading)) {
+				if (menuItem(optionNames[i], 0, false, !app->isLoading)) {
 					LumpReplaceCommand* command = new LumpReplaceCommand("Delete OOB Data");
 
 					if (map->ents[0]->hasKey("origin")) {
@@ -2074,29 +2071,29 @@ void Gui::drawStandardMenuBar() {
 					map->delete_oob_data(clipFlags[i]);
 					command->pushUndoState();
 				}
-				if (ImGui::IsItemHovered()) {
+				if (menuItemHovered()) {
 					hoveredOOB = i;
 				}
-				tooltip(g, ("Deletes out-of-bounds BSP structures and entities " + string(optionDesc[i]) + ".\n\n"
+				menuTooltip(("Deletes out-of-bounds BSP structures and entities " + string(optionDesc[i]) + ".\n\n"
 					"Enable the Map Boundary setting in the View menu to see what will be deleted.").c_str());
 			}
 
-			ImGui::EndMenu();
+			menuEnd();
 		}
 
-		if (ImGui::MenuItem("Fix Bad Surface Extents", 0, false, !app->isLoading)) {
+		if (menuItem("Fix Bad Surface Extents", 0, false, !app->isLoading)) {
 			showDownscalePopup = true;
 		}
-		tooltip(g, "Fix all faces with bad surface extents.");
+		menuTooltip("Fix all faces with bad surface extents.");
 
-		if (ImGui::MenuItem("RAD Preparation", 0, false, !app->isLoading)) {
+		if (menuItem("RAD Preparation", 0, false, !app->isLoading)) {
 			showRadPrepPopup = true;
 			refreshTexlightList = true;
 			texlights = map->get_tex_lights();
 		}
-		tooltip(g, "Prepare the map for light recompilation with VHLT.");
+		menuTooltip("Prepare the map for light recompilation with VHLT.");
 
-		if (ImGui::MenuItem("Scale Invisible Faces", 0, false, !app->isLoading)) {
+		if (menuItem("Scale Invisible Faces", 0, false, !app->isLoading)) {
 			LumpReplaceCommand* command = new LumpReplaceCommand("AllocBlock Reduction");
 			if (map->allocblock_reduction() == 0) {
 				delete command;
@@ -2105,21 +2102,21 @@ void Gui::drawStandardMenuBar() {
 				command->pushUndoState();
 			}
 		}
-		tooltip(g, "Scales up textures on invisible model faces to reduce AllocBlock size. "
+		menuTooltip("Scales up textures on invisible model faces to reduce AllocBlock size. "
 			"Manually increase texture scales or downscale large textures to reduce "
 			"AllocBlocks further.");
 
-		if (ImGui::BeginMenu("Textures")) {
-			if (ImGui::MenuItem("Create Series WAD", "")) {
+		if (menuBegin("Textures")) {
+			if (menuItem("Create Series WAD", "")) {
 				createSeriesWad();
 			}
-			tooltip(g, "Creates a WAD file containing the embedded textures from all maps in a series. "
+			menuTooltip("Creates a WAD file containing the embedded textures from all maps in a series. "
 				"Textures with the same name but different appearance will not be exported.\n\n"
 				"Textures that are exported will also be unembedded from their BSPs, and included "
 				"via the newly created WAD file instead. The point of this tool is to reduce disk "
 				"space used by campaigns that duplicate textures across many maps.");
 
-			if (ImGui::MenuItem("Embed All", 0, false, !app->isLoading)) {
+			if (menuItem("Embed All", 0, false, !app->isLoading)) {
 				LumpReplaceCommand* command = new LumpReplaceCommand("Embed Textures");
 
 				vector<Wad*> wads = g_app->mapRenderer ? g_app->mapRenderer->wads : vector<Wad*>();
@@ -2146,9 +2143,9 @@ void Gui::drawStandardMenuBar() {
 
 				command->pushUndoState();
 			}
-			tooltip(g, "Embeds all externally referenced textures, forcing them to be loaded from the BSP instead of WADs.");
+			menuTooltip("Embeds all externally referenced textures, forcing them to be loaded from the BSP instead of WADs.");
 
-			if (ImGui::MenuItem("Unembed All", 0, false, !app->isLoading)) {
+			if (menuItem("Unembed All", 0, false, !app->isLoading)) {
 				LumpReplaceCommand* command = new LumpReplaceCommand("Unembed Textures");
 
 				vector<Wad*> wads = g_app->mapRenderer ? g_app->mapRenderer->wads : vector<Wad*>();
@@ -2170,13 +2167,13 @@ void Gui::drawStandardMenuBar() {
 
 				command->pushUndoState();
 			}
-			tooltip(g, "Deletes all embedded texture data, forcing textures to be loaded from WADs referenced "
+			menuTooltip("Deletes all embedded texture data, forcing textures to be loaded from WADs referenced "
 				"in the worldspawn entity.\n\nIf an embedded texture cannot be found in a WAD, it will become "
 				"a missing texture. You may want to export embedded textures first to avoid losing data.");
 
-			ImGui::Separator();
+			menuSeparator();
 
-			if (ImGui::MenuItem("Downscale Invalid", 0, false, !app->isLoading)) {
+			if (menuItem("Downscale Invalid", 0, false, !app->isLoading)) {
 				LumpReplaceCommand* command = new LumpReplaceCommand("Downscale Textures");
 				if (map->downscale_invalid_textures(wads) == 0) {
 					delete command;
@@ -2185,21 +2182,21 @@ void Gui::drawStandardMenuBar() {
 					command->pushUndoState();
 				}
 			}
-			tooltip(g, "Downscales textures that exceed the max texture size for the selected engine "
+			menuTooltip("Downscales textures that exceed the max texture size for the selected engine "
 				"and adjusts texture coordinates accordingly.\n\nIf a texture is stored in a WAD, "
 				"it is first embedded into the BSP before being downscaled.\n");
 
-			if (ImGui::MenuItem("Remove Unused WADs", 0, false, !app->isLoading)) {
+			if (menuItem("Remove Unused WADs", 0, false, !app->isLoading)) {
 				LumpReplaceCommand* command = new LumpReplaceCommand("Remove Unused WADs", true);
 				map->remove_unused_wads(wads);
 				command->pushUndoState();
 			}
-			tooltip(g, "Removes unused WADs from the worldspawn 'wad' keyvalue and strips folder paths.");
+			menuTooltip("Removes unused WADs from the worldspawn 'wad' keyvalue and strips folder paths.");
 
-			ImGui::EndMenu();
+			menuEnd();
 		}
 
-		if (ImGui::MenuItem("Zero Entity Origins", 0, false, !app->isLoading)) {
+		if (menuItem("Zero Entity Origins", 0, false, !app->isLoading)) {
 			LumpReplaceCommand* command = new LumpReplaceCommand("Zero Entity Origins");
 
 			int moveCount = 0;
@@ -2217,86 +2214,86 @@ void Gui::drawStandardMenuBar() {
 				logf("No entity origins need moving\n");
 			}
 		}
-		tooltip(g, "Some entities break when their origin is non-zero (ladders, water, mortar fields).\nThis will move affected entity origins to (0,0,0), duplicating models if necessary.\n");
+		menuTooltip("Some entities break when their origin is non-zero (ladders, water, mortar fields).\nThis will move affected entity origins to (0,0,0), duplicating models if necessary.\n");
 
-		ImGui::EndDisabled();
-		ImGui::EndMenu();
+		menuEndDisabled();
+		menuEnd();
 	}
 
-	if (ImGui::BeginMenu("Widgets"))
+	if (menuBegin("Widgets"))
 	{
 		ImGui::PushItemFlag(ImGuiItemFlags_AutoClosePopups, false);
 
-		if (ImGui::MenuItem("Debug", NULL, showDebugWidget)) {
+		if (menuItem("Debug", NULL, showDebugWidget)) {
 			showDebugWidget = !showDebugWidget;
 			if (showDebugWidget)
 				ImGui::SetWindowCollapsed("Debug", false);
 		}
-		tooltip(g, "For developers and those curious about BSP internals.");
+		menuTooltip("For developers and those curious about BSP internals.");
 
-		if (ImGui::MenuItem("Entity Report", "Ctrl+F")) {
+		if (menuItem("Entity Report", "Ctrl+F")) {
 			showEntityReport = !showEntityReport;
 			if (showEntityReport)
 				ImGui::SetWindowCollapsed("Entity Report", false);
 		}
-		tooltip(g, "Search for entities by name, class, and/or other properties.");
+		menuTooltip("Search for entities by name, class, and/or other properties.");
 
-		if (ImGui::MenuItem("Face Editor", "", showTextureWidget)) {
+		if (menuItem("Face Editor", "", showTextureWidget)) {
 			showTextureWidget = !showTextureWidget;
 			if (showTextureWidget)
 				ImGui::SetWindowCollapsed("Face Editor", false);
 		}
-		tooltip(g, "Edit faces and textures.");
+		menuTooltip("Edit faces and textures.");
 
-		if (ImGui::MenuItem("Keyvalue Editor", "Alt+Enter", showKeyvalueWidget)) {
+		if (menuItem("Keyvalue Editor", "Alt+Enter", showKeyvalueWidget)) {
 			showKeyvalueWidget = !showKeyvalueWidget;
 			if (showKeyvalueWidget)
 				ImGui::SetWindowCollapsed("Keyvalue Editor", false);
 		}
-		tooltip(g, "Edit entity properties.");
+		menuTooltip("Edit entity properties.");
 
-		if (ImGui::MenuItem("Map Limits", NULL, showLimitsWidget)) {
+		if (menuItem("Map Limits", NULL, showLimitsWidget)) {
 			showLimitsWidget = !showLimitsWidget;
 			if (showLimitsWidget)
 				ImGui::SetWindowCollapsed("Map Limits", false);
 		}
-		tooltip(g, "Shows how close the map is to exceeding engine limits.");
+		menuTooltip("Shows how close the map is to exceeding engine limits.");
 
 		/*
-		if (ImGui::MenuItem("LightMap Editor (WIP)", "", showLightmapEditorWidget)) {
+		if (menuItem("LightMap Editor (WIP)", "", showLightmapEditorWidget)) {
 			showLightmapEditorWidget = !showLightmapEditorWidget;
 			showLightmapEditorUpdate = true;
 		}
 		*/
-		if (ImGui::MenuItem("Messages", "", showLogWidget)) {
+		if (menuItem("Messages", "", showLogWidget)) {
 			showLogWidget = !showLogWidget;
 			if (showLogWidget)
 				ImGui::SetWindowCollapsed("Messages", false);
 		}
-		tooltip(g, "Show program messages.");
+		menuTooltip("Show program messages.");
 
-		if (ImGui::MenuItem("Transform", "Ctrl+M", showTransformWidget)) {
+		if (menuItem("Transform", "Ctrl+M", showTransformWidget)) {
 			showTransformWidget = !showTransformWidget;
 			if (showTransformWidget)
 				ImGui::SetWindowCollapsed("Transformation", false);
 		}
-		tooltip(g, "Move, rotate, and scale entities.");
+		menuTooltip("Move, rotate, and scale entities.");
 
-		ImGui::Separator();
+		menuSeparator();
 
 		ImGui::PopItemFlag();
 
 		static string userLayout = getUserLayoutPath();
 
-		if (ImGui::MenuItem("Save Widget Layout", NULL)) {
+		if (menuItem("Save Widget Layout", NULL)) {
 			ImGui::SaveIniSettingsToDisk(userLayout.c_str());
 			app->getWindowSize(g_settings.autoload_layout_width, g_settings.autoload_layout_height);
 			g_settings.save();
 			logf("Layout saved to %s\n", userLayout.c_str());
 		}
-		tooltip(g, "Save the position and size of your widgets as they are now.");
+		menuTooltip("Save the position and size of your widgets as they are now.");
 
-		if (ImGui::MenuItem("Load Widget Layout", NULL, false)) {
+		if (menuItem("Load Widget Layout", NULL, false)) {
 			if (!fileExists(userLayout)) {
 				logf("No layout has been saved yet. Nothing to load.\n");
 			}
@@ -2306,73 +2303,236 @@ void Gui::drawStandardMenuBar() {
 				logf("Layout loaded from %s\n", userLayout.c_str());
 			}
 		}
-		tooltip(g, "Restore your previously saved layout. Widgets may move mostly off-screen if you saved "
+		menuTooltip("Restore your previously saved layout. Widgets may move mostly off-screen if you saved "
 			"at a larger window resolution than you're using now.\n");
 
 		ImGui::PushItemFlag(ImGuiItemFlags_AutoClosePopups, false);
 
-		if (ImGui::MenuItem("Auto-Load Layout", NULL, g_settings.autoload_layout)) {
+		if (menuItem("Auto-Load Layout", NULL, g_settings.autoload_layout)) {
 			g_settings.autoload_layout = !g_settings.autoload_layout;
 		}
-		tooltip(g, "Automatically loads your saved widget layout whenever the window resizes to the same "
+		menuTooltip("Automatically loads your saved widget layout whenever the window resizes to the same "
 			" resolution you saved at.\n");
 
 		ImGui::PopItemFlag();
 
-		ImGui::EndMenu();
+		menuEnd();
 	}
 
-	if (ImGui::BeginMenu("Help"))
+	if (menuBegin("Help"))
 	{
-		if (ImGui::MenuItem("View help")) {
+		if (menuItem("View help")) {
 			showHelpWidget = true;
 		}
-		if (ImGui::MenuItem("About")) {
+		if (menuItem("About")) {
 			showAboutWidget = true;
 		}
-		ImGui::EndMenu();
+		menuEnd();
 	}
 }
 
-void Gui::drawMenuBar() {
-	ImGuiContext& g = *GImGui;
+// ---- menu wrappers -------------------------------------------------------
+// On macOS these record a tree for the system menu bar instead of drawing it,
+// and report a click when the matching native item was picked.
 
-	ImGui::BeginMainMenuBar();
-	bool mergeMode = g_app->mapArrangeMode;
+#ifdef __APPLE__
+void Gui::addRecordedItem(const MacMenuItem& item) {
+	if (menuStack.empty())
+		recordedMenus.push_back(item);
+	else
+		menuStack.back().children.push_back(item);
+}
+#endif
 
-	if (g_app->mapArrangeMode) {
-		if (ImGui::BeginMenu("Merge Multiple"))
-		{
-			if (ImGui::MenuItem("Cancel Merge")) {
-				g_app->openMap(g_app->openMapAfterMergeCancel.c_str());
-				g_app->openMapAfterMergeCancel = "";
+bool Gui::menuBegin(const char* label, bool enabled) {
+#ifdef __APPLE__
+	if (recordingMenus) {
+		MacMenuItem item;
+		item.label = label;
+		item.submenu = true;
+		item.enabled = enabled && !menuDisabledDepth;
+		menuStack.push_back(item);
+		menuLabelPath.push_back(label);
+		return true; // always descend so the whole tree gets recorded
+	}
+#endif
+	return ImGui::BeginMenu(label, enabled);
+}
+
+void Gui::menuEnd() {
+#ifdef __APPLE__
+	if (recordingMenus) {
+		MacMenuItem item = menuStack.back();
+		menuStack.pop_back();
+		menuLabelPath.pop_back();
+		addRecordedItem(item);
+		return;
+	}
+#endif
+	ImGui::EndMenu();
+}
+
+bool Gui::menuItem(const char* label, const char* shortcut, bool selected, bool enabled) {
+	string keys = shortcut ? platformShortcut(shortcut) : "";
+
+#ifdef __APPLE__
+	if (recordingMenus) {
+		MacMenuItem item;
+		item.label = label;
+		item.shortcut = keys;
+		item.checked = selected;
+		item.enabled = enabled && !menuDisabledDepth;
+
+		for (const string& part : menuLabelPath)
+			item.path += part + "/";
+		item.path += label;
+
+		bool clicked = item.enabled && item.path == clickedMenuPath;
+		addRecordedItem(item);
+		return clicked;
+	}
+#endif
+	return ImGui::MenuItem(label, keys.empty() ? NULL : keys.c_str(), selected, enabled);
+}
+
+void Gui::menuSeparator() {
+#ifdef __APPLE__
+	if (recordingMenus) {
+		MacMenuItem item;
+		item.separator = true;
+		addRecordedItem(item);
+		return;
+	}
+#endif
+	ImGui::Separator();
+}
+
+void Gui::menuBeginDisabled(bool disabled) {
+#ifdef __APPLE__
+	if (recordingMenus) {
+		menuDisabledDepth += disabled ? 1 : 0;
+		menuDisabledStack.push_back(disabled);
+		return;
+	}
+#endif
+	ImGui::BeginDisabled(disabled);
+}
+
+void Gui::menuEndDisabled() {
+#ifdef __APPLE__
+	if (recordingMenus) {
+		menuDisabledDepth -= menuDisabledStack.back() ? 1 : 0;
+		menuDisabledStack.pop_back();
+		return;
+	}
+#endif
+	ImGui::EndDisabled();
+}
+
+bool Gui::menuItemHovered() {
+#ifdef __APPLE__
+	if (recordingMenus) {
+		const MacMenuItem* last = menuStack.empty() || menuStack.back().children.empty()
+			? NULL : &menuStack.back().children.back();
+		return last && last->path == hoveredMenuPath;
+	}
+#endif
+	return ImGui::IsItemHovered();
+}
+
+void Gui::menuTooltip(const char* text) {
+#ifdef __APPLE__
+	if (recordingMenus) {
+		// imgui puts the tooltip after the item it belongs to
+		if (!menuStack.empty() && !menuStack.back().children.empty())
+			menuStack.back().children.back().tooltip = text;
+		return;
+	}
+#endif
+	tooltip(*GImGui, text);
+}
+
+#ifdef __APPLE__
+void Gui::updateNativeMenuBar() {
+	bool clicked = mac_pop_menu_click(clickedMenuPath);
+
+	// the menu bodies run every pass, so rebuild at a human rate rather than a frame rate
+	double now = glfwGetTime();
+	if (!clicked && now - lastMenuRecordTime < 0.1)
+		return;
+	lastMenuRecordTime = now;
+
+	hoveredMenuPath = mac_hovered_menu_path();
+
+	recordedMenus.clear();
+	menuStack.clear();
+	menuLabelPath.clear();
+	menuDisabledStack.clear();
+	menuDisabledDepth = 0;
+
+	recordingMenus = true;
+	// a stray imgui call in menu code would otherwise pop up its own window
+	ImGui::SetNextWindowPos(ImVec2(-10000, -10000));
+	ImGui::Begin("##menurecord", NULL, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoInputs
+		| ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoNav
+		| ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoBringToFrontOnFocus);
+	drawMenus();
+	ImGui::End();
+	recordingMenus = false;
+
+	clickedMenuPath.clear();
+	mac_set_menu(recordedMenus);
+}
+#endif
+
+void Gui::drawArrangeMenuBar() {
+	if (menuBegin("Merge Multiple"))
+	{
+		if (menuItem("Cancel Merge")) {
+			g_app->openMap(g_app->openMapAfterMergeCancel.c_str());
+			g_app->openMapAfterMergeCancel = "";
+		}
+		if (menuItem("Merge")) {
+			vector<Bsp*> bsps;
+			for (BspRenderer* renderer : app->arrangeBsps) {
+				bsps.push_back(renderer->map);
 			}
-			if (ImGui::MenuItem("Merge")) {
-				vector<Bsp*> bsps;
-				for (BspRenderer* renderer : app->arrangeBsps) {
-					bsps.push_back(renderer->map);
-				}
-				vector<MapMergeOp> mergeOps;
-				if (BspMerger::solveMerge(bsps, mergeOps) == 0) {
-					Bsp* result = BspMerger::createMergedMap(bsps, mergeOps, app->mergeOptimize, app->mergeNohull2, app->mergeRipentMode);
-					if (result) {
-						app->openMap(result);
-					}
-					else {
-						logf("Merge failed!\n");
-					}
+			vector<MapMergeOp> mergeOps;
+			if (BspMerger::solveMerge(bsps, mergeOps) == 0) {
+				Bsp* result = BspMerger::createMergedMap(bsps, mergeOps, app->mergeOptimize, app->mergeNohull2, app->mergeRipentMode);
+				if (result) {
+					app->openMap(result);
 				}
 				else {
-					logf("Merger unable to solve\n");
+					logf("Merge failed!\n");
 				}
 			}
-
-			ImGui::EndMenu();
+			else {
+				logf("Merger unable to solve\n");
+			}
 		}
+
+		menuEnd();
 	}
-	else {
+}
+
+void Gui::drawMenus() {
+	if (g_app->mapArrangeMode)
+		drawArrangeMenuBar();
+	else
 		drawStandardMenuBar();
-	}
+}
+
+void Gui::drawMenuBar() {
+#ifdef __APPLE__
+	// menus live in the system menu bar, so there is no in-window bar to draw
+	updateNativeMenuBar();
+	mainMenuBarHeight = ImGui::GetFrameHeight(); // still used as the status bar height
+	return;
+#else
+	ImGui::BeginMainMenuBar();
+
+	drawMenus();
 
 	string fpsText = to_string((int)ImGui::GetIO().Framerate) + " FPS";
 	float fpsWidth = smallFont->CalcTextSizeA(g_settings.fontSize * g_smallFontSizeMult, FLT_MAX, FLT_MAX, fpsText.c_str()).x;
@@ -2392,6 +2552,7 @@ void Gui::drawMenuBar() {
 	mainMenuBarHeight = ImGui::GetWindowHeight();
 
 	ImGui::EndMainMenuBar();
+#endif
 }
 
 void Gui::drawStatusBar() {
@@ -2445,6 +2606,11 @@ void Gui::drawStatusBar() {
 		float typicalAnglesWidth = smallFont->CalcTextSizeA(fontSize * g_smallFontSizeMult, FLT_MAX, FLT_MAX, "-90 -180 0").x;
 		anglesWidth = max(anglesWidth, typicalAnglesWidth) + 10;
 		
+#ifdef __APPLE__
+		// the fps readout lived in the menu bar, which is the system one now
+		selectStr = to_string((int)ImGui::GetIO().Framerate) + " FPS   |   " + selectStr;
+#endif
+
 		float selectWidth = smallFont->CalcTextSizeA(fontSize*g_smallFontSizeMult, FLT_MAX, FLT_MAX, selectStr.c_str()).x;
 		
 		float rightAlignStart = ImGui::GetWindowWidth() - (selectWidth + padding);
@@ -3363,7 +3529,11 @@ void Gui::drawPopups() {
 }
 
 void Gui::drawToolbar() {
+#ifdef __APPLE__
+	ImVec2 window_pos = ImVec2(10.0f, 10.0f); // no in-window menu bar to clear
+#else
 	ImVec2 window_pos = ImVec2(10.0f, 35.0f);
+#endif
 	ImVec2 window_pos_pivot = ImVec2(0.0f, 0.0f);
 	ImGui::SetNextWindowPos(window_pos, ImGuiCond_Always);
 	ImGui::SetNextWindowBgAlpha(0.35f); // Transparent background

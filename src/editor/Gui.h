@@ -8,6 +8,9 @@
 #include "bsptypes.h"
 #include "qtools/rad.h"
 #include "Fgd.h"
+#ifdef __APPLE__
+#include "macos_menu.h"
+#endif
 
 class Entity;
 class Texture;
@@ -166,7 +169,35 @@ private:
 	void draw3dContextMenus();
 	void drawEditOptions(bool isMainMenu);
 	void drawMenuBar();
+	void drawMenus();
 	void drawStandardMenuBar();
+	void drawArrangeMenuBar();
+
+	// Menus are declared once and either drawn by imgui or, on macOS, recorded and
+	// handed to the system menu bar. The wrappers below hide which one is happening.
+	bool menuBegin(const char* label, bool enabled = true);
+	void menuEnd();
+	bool menuItem(const char* label, const char* shortcut = NULL, bool selected = false, bool enabled = true);
+	void menuSeparator();
+	void menuBeginDisabled(bool disabled);
+	void menuEndDisabled();
+	bool menuItemHovered();
+	void menuTooltip(const char* text);
+
+#ifdef __APPLE__
+	bool recordingMenus = false;
+	string clickedMenuPath;   // native item to activate this pass
+	string hoveredMenuPath;
+	double lastMenuRecordTime = 0;
+	int menuDisabledDepth = 0;
+	vector<bool> menuDisabledStack;
+	vector<string> menuLabelPath;
+	vector<MacMenuItem> menuStack;    // open submenus, back() is the current one
+	vector<MacMenuItem> recordedMenus;
+
+	void updateNativeMenuBar();
+	void addRecordedItem(const MacMenuItem& item);
+#endif
 	void drawStatusBar();
 	void drawPopups();
 	void drawToolbar();

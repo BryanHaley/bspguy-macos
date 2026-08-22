@@ -21,6 +21,7 @@
 #include "SprRenderer.h"
 #include <unordered_set>
 #include "tinyfiledialogs.h"
+#include "shortcuts.h"
 #include <lodepng.h>
 #include "embedded_shaders.h"
 
@@ -1802,6 +1803,11 @@ void Renderer::controls() {
 	}
 
 	anyCtrlPressed = pressed[GLFW_KEY_LEFT_CONTROL] || pressed[GLFW_KEY_RIGHT_CONTROL];
+#ifdef __APPLE__
+	anyCmdPressed = pressed[GLFW_KEY_LEFT_SUPER] || pressed[GLFW_KEY_RIGHT_SUPER];
+#else
+	anyCmdPressed = anyCtrlPressed;
+#endif
 	anyAltPressed = pressed[GLFW_KEY_LEFT_ALT] || pressed[GLFW_KEY_RIGHT_ALT];
 	anyShiftPressed = pressed[GLFW_KEY_LEFT_SHIFT] || pressed[GLFW_KEY_RIGHT_SHIFT];
 
@@ -1879,7 +1885,7 @@ void Renderer::vertexEditControls() {
 
 	if (pressed[GLFW_KEY_F] && !oldPressed[GLFW_KEY_F])
 	{
-		if (!anyCtrlPressed)
+		if (!anyCmdPressed)
 		{
 			splitFace();
 			if (debugLeafNavMesh && pickMode == PICK_OBJECT && !isLoading) {
@@ -1918,7 +1924,7 @@ void Renderer::cameraPickingControls() {
 		bool anyHover = hoverVert != -1 || hoverEdge != -1;
 		if (transformTarget == TRANSFORM_VERTEX && isTransformableSolid && anyHover) {
 			if (oldLeftMouse != GLFW_PRESS) {
-				if (!anyCtrlPressed) {
+				if (!anyCmdPressed) {
 					for (int i = 0; i < modelEdges.size(); i++) {
 						modelEdges[i].selected = false;
 					}
@@ -2283,9 +2289,6 @@ void Renderer::moveGrabbedEnts() {
 
 void Renderer::shortcutControls() {
 	if (pickMode == PICK_OBJECT) {
-		bool anyEnterPressed = (pressed[GLFW_KEY_ENTER] && !oldPressed[GLFW_KEY_ENTER]) ||
-			(pressed[GLFW_KEY_KP_ENTER] && !oldPressed[GLFW_KEY_KP_ENTER]);
-
 		if (pressed[GLFW_KEY_G] == GLFW_PRESS && oldPressed[GLFW_KEY_G] != GLFW_PRESS) {
 			if (!movingEnt)
 				grabEnts();
@@ -2303,13 +2306,13 @@ void Renderer::shortcutControls() {
 				unhideSelectedEnts();
 			}
 		}
-		if (anyCtrlPressed && pressed[GLFW_KEY_C] && !oldPressed[GLFW_KEY_C]) {
+		if (shortcutPressed("Ctrl+C")) {
 			copyEnts(false);
 		}
-		if (anyCtrlPressed && pressed[GLFW_KEY_X] && !oldPressed[GLFW_KEY_X]) {
+		if (shortcutPressed("Ctrl+X")) {
 			cutEnts();
 		}
-		if (anyCtrlPressed && pressed[GLFW_KEY_V] && !oldPressed[GLFW_KEY_V]) {
+		if (shortcutPressed("Ctrl+V")) {
 			if (isLoading) {
 				logf("Can't paste while map is loading!\n");
 			}
@@ -2317,16 +2320,16 @@ void Renderer::shortcutControls() {
 				pasteEnts(false);
 			}
 		}
-		if (anyCtrlPressed && pressed[GLFW_KEY_M] && !oldPressed[GLFW_KEY_M]) {
+		if (shortcutPressed("Ctrl+M")) {
 			gui->showTransformWidget = !gui->showTransformWidget;
 		}
-		if (anyCtrlPressed && pressed[GLFW_KEY_O] && !oldPressed[GLFW_KEY_O]) {
+		if (shortcutPressed("Ctrl+O")) {
 			openMap((char*)NULL);
 		}
-		if (anyCtrlPressed && anyAltPressed && pressed[GLFW_KEY_S] && !oldPressed[GLFW_KEY_S]) {
+		if (shortcutPressed("Ctrl+Alt+S")) {
 			gui->saveAs();
 		}
-		if (anyAltPressed && anyEnterPressed) {
+		if (shortcutPressed("Alt+Enter")) {
 			gui->showKeyvalueWidget = !gui->showKeyvalueWidget;
 		}
 		if (pressed[GLFW_KEY_DELETE] && !oldPressed[GLFW_KEY_DELETE]) {
@@ -2334,10 +2337,10 @@ void Renderer::shortcutControls() {
 		}
 	}
 	else if (pickMode == PICK_FACE) {
-		if (anyCtrlPressed && pressed[GLFW_KEY_C] && !oldPressed[GLFW_KEY_C]) {
+		if (shortcutPressed("Ctrl+C")) {
 			gui->copyTexture();
 		}
-		if (anyCtrlPressed && pressed[GLFW_KEY_V] && !oldPressed[GLFW_KEY_V]) {
+		if (shortcutPressed("Ctrl+V")) {
 			gui->pasteTexture();
 		}
 		if (pressed[GLFW_KEY_H] && !oldPressed[GLFW_KEY_H]) {
@@ -2351,11 +2354,44 @@ void Renderer::shortcutControls() {
 	}
 }
 
+bool Renderer::shortcutPressed(const char* shortcut) {
+	string combo = platformShortcut(shortcut);
+
+	bool wantCmd = false, wantAlt = false, wantShift = false;
+	string key, token;
+
+	for (int i = 0; i <= combo.size(); i++) {
+		if (i < combo.size() && combo[i] != '+') {
+			token += combo[i];
+			continue;
+		}
+		if (token == "Ctrl" || token == "Cmd")     wantCmd = true;
+		else if (token == "Alt" || token == "Opt") wantAlt = true;
+		else if (token == "Shift")                 wantShift = true;
+		else                                       key = token;
+		token.clear();
+	}
+
+	if (anyCmdPressed != wantCmd || anyAltPressed != wantAlt || anyShiftPressed != wantShift)
+		return false;
+
+	if (key == "Enter") {
+		return (pressed[GLFW_KEY_ENTER] && !oldPressed[GLFW_KEY_ENTER])
+			|| (pressed[GLFW_KEY_KP_ENTER] && !oldPressed[GLFW_KEY_KP_ENTER]);
+	}
+
+	if (key.size() != 1 || key[0] < 'A' || key[0] > 'Z')
+		return false;
+
+	int glfwKey = GLFW_KEY_A + (key[0] - 'A');
+	return pressed[glfwKey] && !oldPressed[glfwKey];
+}
+
 void Renderer::globalShortcutControls() {
-	if (anyCtrlPressed && pressed[GLFW_KEY_Z] && !oldPressed[GLFW_KEY_Z]) {
+	if (shortcutPressed("Ctrl+Z")) {
 		undo();
 	}
-	if (anyCtrlPressed && pressed[GLFW_KEY_Y] && !oldPressed[GLFW_KEY_Y]) {
+	if (shortcutPressed("Ctrl+Y")) {
 		redo();
 	}
 }
@@ -2375,7 +2411,7 @@ void Renderer::pickObject() {
 	debugTraceStart = pickStart;
 	*/
 
-	bool multiselect = anyCtrlPressed;
+	bool multiselect = anyCmdPressed;
 
 	if (!multiselect) {
 		// deselect old faces

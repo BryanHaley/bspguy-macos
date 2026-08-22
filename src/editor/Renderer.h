@@ -149,6 +149,9 @@ public:
 	void merge(string fpath);
 	void mergeMultiple(vector<string> fpaths, bool optimizeMerge, bool forceNohull2, int ripentmode);
 	void handleResize(int width, int height);
+	// true on the frame the shortcut is pressed. Takes the windows-style string
+	// used in the menus, so labels and bindings can't drift apart.
+	bool shortcutPressed(const char* shortcut);
 	bool confirmMapExit();
 
 private:
@@ -252,6 +255,7 @@ private:
 	char oldPressed[GLFW_KEY_LAST];
 	char oldReleased[GLFW_KEY_LAST];
 	bool anyCtrlPressed;
+	bool anyCmdPressed; // the "do a command" modifier: Cmd on mac, Ctrl elsewhere
 	bool anyAltPressed;
 	bool anyShiftPressed;
 

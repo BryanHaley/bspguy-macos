@@ -66,6 +66,7 @@ set(SOURCE_FILES
 	src/util/mstream.h			src/util/mstream.cpp
 	src/util/ThreadSafeInt.h	src/util/ThreadSafeInt.cpp
 	src/util/bmp.h				src/util/bmp.cpp
+	src/util/shortcuts.h		src/util/shortcuts.cpp
 	src/globals.h				src/globals.cpp
 	
 	# Navigation meshes
@@ -120,6 +121,12 @@ set(SOURCE_FILES
 	src/util/quant.h src/util/quant.cpp
 )
 
+if (APPLE)
+	set(SOURCE_FILES ${SOURCE_FILES}
+		src/platform/macos_menu.h	src/platform/macos_menu.mm
+	)
+endif()
+
 set(SHADER_FILES
 	src/shaders/vec3_vert.glsl
 	src/shaders/vec3_frag.glsl
@@ -165,6 +172,7 @@ include_directories(src/qtools)
 include_directories(src/util)
 include_directories(src/nav)
 include_directories(src/lib)
+include_directories(src/platform)
 include_directories(imgui)
 include_directories(imgui/examples)
 include_directories(imgui/backends)
@@ -349,6 +357,7 @@ elseif(APPLE)
 	set_source_files_properties(${ICNS_FILE} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
 
 	add_executable(${PROJECT_NAME} MACOSX_BUNDLE ${SOURCE_FILES} ${ICNS_FILE})
+	set_source_files_properties(src/platform/macos_menu.mm PROPERTIES COMPILE_FLAGS "-fobjc-arc")
 	add_dependencies(${PROJECT_NAME} my_custom_target_that_always_runs)
 
 	set_target_properties(${PROJECT_NAME} PROPERTIES
