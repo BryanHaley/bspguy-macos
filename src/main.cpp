@@ -4,6 +4,7 @@
 #include "CommandLine.h"
 #include "Renderer.h"
 #include "globals.h"
+#include "Analyzer.h"
 
 // fix v6:
 // - force rotate not refreshing entities anymore
@@ -614,6 +615,37 @@ int rename_texture(CommandLine& cli) {
 }
 
 
+int analyze(CommandLine& cli) {
+	Bsp* map = new Bsp(cli.bspfile);
+	if (!map->valid)
+		return 1;
+
+	AnalyzeOptions opts;
+
+	bool all = cli.hasOption("-all");
+	opts.textures = all || cli.hasOption("-textures");
+	opts.lighting = all || cli.hasOption("-lighting");
+	opts.entgraph = all || cli.hasOption("-entgraph");
+	opts.floorplan = all || cli.hasOption("-floorplan");
+	opts.probes = all || cli.hasOption("-probes");
+	opts.full = cli.hasOption("-full");
+
+	if (cli.hasOption("-grid"))
+		opts.gridSpacing = max(8, cli.getOptionInt("-grid"));
+	if (cli.hasOption("-rays"))
+		opts.rayCount = max(6, cli.getOptionInt("-rays"));
+	if (cli.hasOption("-radius"))
+		opts.entRadius = (float)max(16, cli.getOptionInt("-radius"));
+	if (cli.hasOption("-maxprobes"))
+		opts.maxRayProbes = max(50, cli.getOptionInt("-maxprobes"));
+
+	// the json goes to stdout on its own so it can be piped straight into a tool
+	printf("%s", analyzeMap(map, opts).c_str());
+
+	delete map;
+	return 0;
+}
+
 void print_help(string command) {
 	if (command == "merge") {
 		logf(
@@ -643,6 +675,33 @@ void print_help(string command) {
 			"                 Otherwise uses the Sven Co-op limit of +/-32768.\n"
 			"  -gap \"X,Y,Z\" : Amount of extra space to add between each map\n"
 			"  -v           : Verbose console output.\n"
+			);
+	}
+	else if (command == "analyze") {
+		logf(
+			"analyze - Dump a machine readable profile of a map as JSON\n\n"
+
+			"Usage:   bspguy analyze <mapname> [options]\n"
+			"Example: bspguy analyze c1a0.bsp -all > c1a0.json\n"
+
+			"\nSummary and entity counts are always included. Everything else is opt in,\n"
+			"so scanning a whole game stays cheap.\n"
+
+			"\n[Sections]\n"
+			"  -textures    : Texture usage weighted by surface area.\n"
+			"  -lighting    : Lightmap averages and light entity colors.\n"
+			"  -entgraph    : targetname/target wiring between entities.\n"
+			"  -floorplan   : Coarse top down occupancy grid.\n"
+			"  -probes      : Where the player can stand or crouch, what they can see\n"
+			"                 from there, and what is within reach. Slow.\n"
+			"  -all         : Everything above.\n"
+
+			"\n[Options]\n"
+			"  -grid X      : Probe spacing in map units (default 64).\n"
+			"  -rays X      : Rays cast from each probe (default 42).\n"
+			"  -radius X    : Interaction radius for nearby entities (default 256).\n"
+			"  -maxprobes X : Cap on probes to raycast from (default 4000).\n"
+			"  -full        : Include per probe records, not just aggregates.\n"
 			);
 	}
 	else if (command == "info") {
@@ -850,6 +909,9 @@ int main(int argc, char* argv[])
 			g_verbose = true;
 		}
 
+		if (cli.command == "analyze") {
+			return analyze(cli);
+		}
 		if (cli.command == "info") {
 			return print_info(cli);
 		}

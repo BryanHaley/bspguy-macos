@@ -45,6 +45,7 @@ set(SOURCE_FILES
 	# command line
 	src/cli/CommandLine.h	src/cli/CommandLine.cpp
 	src/cli/ProgressMeter.h	src/cli/ProgressMeter.cpp
+	src/cli/Analyzer.h		src/cli/Analyzer.cpp
 	
 	# BSP and related structures
 	src/bsp/BspMerger.h		src/bsp/BspMerger.cpp

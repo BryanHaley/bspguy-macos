@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "bspguy": {
+      "command": "node",
+      "args": ["tools/bsp-mcp/server.js"],
+      "env": {
+        "BSPGUY_MAPS": "${BSPGUY_MAPS:-}"
+      }
+    }
+  }
+}

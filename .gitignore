@@ -16,3 +16,19 @@ msvc
 # macOS
 .DS_Store
 ._*
+
+# Python
+__pycache__/
+*.pyc
+
+# tools/bspx script output
+/tools/bspx/corpus_uv.json
+/tools/bspx/corpus_zones.json
+/tools/bspx/probes.json
+/tools/bspx/tex_concordance.json
+/tools/bspx/digests.txt
+
+# Claude
+docs/
+claude/
+.claude/
