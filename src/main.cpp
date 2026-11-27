@@ -117,10 +117,15 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 	if (AttachConsole(ATTACH_PARENT_PROCESS)) {
 		FILE* fp;
 
-		// Redirect STDOUT to the console
-		freopen_s(&fp, "CONOUT$", "w", stdout);
-		freopen_s(&fp, "CONOUT$", "w", stderr);
-		freopen_s(&fp, "CONIN$", "r", stdin);
+		// Redirect to the console, unless the stream was already redirected to a
+		// pipe or file by the parent (e.g. `bspguy analyze x.bsp > out.json`)
+		auto redirected = [](DWORD id) {
+			DWORD t = GetFileType(GetStdHandle(id));
+			return t == FILE_TYPE_PIPE || t == FILE_TYPE_DISK;
+		};
+		if (!redirected(STD_OUTPUT_HANDLE)) freopen_s(&fp, "CONOUT$", "w", stdout);
+		if (!redirected(STD_ERROR_HANDLE)) freopen_s(&fp, "CONOUT$", "w", stderr);
+		if (!redirected(STD_INPUT_HANDLE)) freopen_s(&fp, "CONIN$", "r", stdin);
 
 		// Ensure the standard streams are unbuffered
 		setvbuf(stdout, NULL, _IONBF, 0);

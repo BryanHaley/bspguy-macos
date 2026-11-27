@@ -32,7 +32,18 @@ function cacheKey(mapPath, args) {
   return tag.replace(/[^A-Za-z0-9_.-]/g, "-") + ".json";
 }
 
+// Accept a full path, or a bare name like "c1a0" / "c1a0.bsp" from list_maps
+function resolveMap(m) {
+  if (fs.existsSync(m)) return m;
+  if (MAPS_DIR) {
+    const p = path.join(MAPS_DIR, m.toLowerCase().endsWith(".bsp") ? m : m + ".bsp");
+    if (fs.existsSync(p)) return p;
+  }
+  return m;
+}
+
 function runAnalyze(mapPath, args) {
+  mapPath = resolveMap(mapPath);
   return new Promise((resolve, reject) => {
     fs.mkdirSync(CACHE_DIR, { recursive: true });
     const cacheFile = path.join(CACHE_DIR, cacheKey(mapPath, args));
